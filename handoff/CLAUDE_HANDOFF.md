@@ -310,6 +310,10 @@ Then look at every section of the page itself with `shot.py`, in both themes and
 - **Arrows that point at the camera vanish.** A normal or flux arrow aimed straight at the viewer draws as a dot. Aim the camera about 50 to 70 degrees off the arrows, and keep it on their side of a translucent surface (wk12 `ex34-3` and `ex34-5`).
 - **A long, thin flat region looks like a line edge-on.** wk12's strip in the plane \(z = 5\) only read once the camera looked down on it and its short side was stretched with an unequal `k.scale`.
 - **Level surfaces of a potential** draw best as \(x = g(y, z)\) (or whichever variable solves cleanly), so the sheet stays single-valued and bounded (wk12 `ex31-6`).
+- **`check.py` only counts KaTeX errors.** To find the failing formula, render every `\(...\)`, `\[...\]` and scene `tx` string with Node and `engine/vendor/katex/katex.min.js` (`throwOnError: true`). One culprit: `175\,^\circ` fails with "Got group of unknown type: 'internal'". Write `175\,{}^\circ`.
+- **`k.text` draws in the circuit layer, under the side cards.** Text placed inside a card is hidden behind it. Draw it with `k.group(name, s => s.text(...), { side: true })` and keep the element to update (wk13 `d5`'s truth table).
+- **CMOS gates** (wk13 `shared.js`): `fet()` draws a MOSFET with a lettered gate lead in its own group, and `.set("on" | "off")` recolours it by overriding `--accent` on that group. `drawGate(s, "inv" | "nand" | "nor", letters)` lays out a whole gate and returns each part's `thru` path for current dots; `drawXor` is the 8-transistor complex gate.
+- **`.btn` ignores the `hidden` attribute.** Hide one with `style.display = "none"`.
 - **If `sheets.py` times out on one example**, a stray headless Chrome is usually holding the profile. `pkill -f lesson-studio/.cache/chrome`, then rerun.
 - **Check a drawing's moving parts in both states.** The wk7 relay cutaway's armature rotated the wrong way, so "released" drew the contacts touching. Only a screenshot showed it.
 - **Monospace fonts lack `½`** and draw something like `%`. Write `LI²/2`.

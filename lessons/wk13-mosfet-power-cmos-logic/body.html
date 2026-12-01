@@ -1,0 +1,586 @@
+<nav class="toc" id="toc" aria-label="Lesson contents">
+  <ol>
+    <li><a class="grp" href="#bigpic">Start here</a>
+      <ol>
+        <li><a href="#bigpic">The big picture</a></li>
+      </ol></li>
+    <li><a class="grp" href="#partM">MOSFET HW 3 · power</a>
+      <ol>
+        <li><a href="#diode">The diode connection</a></li>
+        <li class="prob"><a href="#m1">M1 · V<sub>in</sub> for 0.5 A</a></li>
+        <li><a href="#power">Power MOSFETs and β</a></li>
+        <li class="prob"><a href="#m2a">M2a · β<sub>n</sub></a></li>
+        <li><a href="#rdson">On-resistance from Sah</a></li>
+        <li class="prob"><a href="#m2b">M2b · derive R<sub>DS(on)</sub></a></li>
+        <li class="prob"><a href="#m2c">M2c · R<sub>DS(on)</sub></a></li>
+        <li><a href="#heat">Heat is the real limit</a></li>
+        <li class="prob"><a href="#m3a">M3a · I<sub>D</sub> at 5 V</a></li>
+        <li class="prob"><a href="#m3b">M3b · I<sub>D</sub> at 0.2 V</a></li>
+        <li><a href="#follower">An op-amp steering a MOSFET</a></li>
+        <li class="prob"><a href="#m4">M4 · V<sub>Gate</sub></a></li>
+      </ol></li>
+    <li><a class="grp" href="#partC">Digital CMOS HW · logic</a>
+      <ol>
+        <li><a href="#cmos">Logic from two networks</a></li>
+        <li><a href="#weak">Strong and weak levels</a></li>
+        <li class="prob"><a href="#d1">C1 · n-channel pull-up</a></li>
+        <li class="prob"><a href="#d2">C2 · p-channel pull-down</a></li>
+        <li><a href="#sizing">Sizing for speed</a></li>
+        <li class="prob"><a href="#d3">C3 · size gate 1</a></li>
+        <li class="prob"><a href="#d4">C4 · size gate 2</a></li>
+        <li><a href="#reading">Reading a CMOS gate</a></li>
+        <li class="prob"><a href="#d5">C5 · truth table</a></li>
+      </ol></li>
+    <li><a class="grp" href="#cheat">Cheat sheet</a>
+      <ol>
+        <li><a href="#cheat">Formulas</a></li>
+        <li><a href="#mistakes">Common mistakes</a></li>
+        <li><a href="#key">Answer key</a></li>
+      </ol></li>
+  </ol>
+</nav>
+
+<main id="main">
+
+<section class="hero load" id="top" data-title="Overview">
+  <div class="eyebrow">Week 13 · MOSFET HW 3 (19 pts) + Digital CMOS HW (18 pts)</div>
+  <h1>MOSFETs for <span>Power</span> and for <span>Logic</span></h1>
+  <p class="lede">The same transistor does two very different jobs. In a power supply or a motor driver it carries amps, and the question is how much current a gate voltage buys and how much heat that makes. In a processor it's one of billions of tiny switches, and the question is which way it can pull a wire and how fast. This page covers both homeworks: Sah's equations put to work on a real power MOSFET, the heat limit that decides how hard you can push it, an op-amp that sets the gate for you, and then CMOS logic gates built from n-channel and p-channel switches.</p>
+  <div class="chips"><span class="chip">M1 · diode-connected MOSFET</span><span class="chip">M2 · β and R<sub>DS(on)</sub> from a datasheet</span><span class="chip">M3 · the heat limit</span><span class="chip">M4 · op-amp + MOSFET</span><span class="chip">C1–C2 · weak levels</span><span class="chip">C3–C4 · sizing</span><span class="chip">C5 · reading a gate</span></div>
+  <div class="panel" id="hero">
+    <div class="panel-head"><span class="t">A CMOS logic gate · live</span><span class="status" id="heroStatus"></span></div>
+    <div class="heroseg">
+      <div class="seg" id="heroSeg" role="group" aria-label="Which gate">
+        <button type="button" data-k="inv" aria-pressed="true">inverter</button>
+        <button type="button" data-k="nand" aria-pressed="false">2-input NAND</button>
+        <button type="button" data-k="nor" aria-pressed="false">2-input NOR</button>
+      </div>
+      <div class="inbtns"><button type="button" class="btn ghost inbtn" id="inA" aria-pressed="false">A = 0</button><button type="button" class="btn ghost inbtn" id="inB" aria-pressed="false">B = 0</button></div>
+    </div>
+    <div class="duo">
+      <div class="schbox" id="heroSch" style="--ar:1"></div>
+      <div class="side"><canvas id="heroCv" class="p2" aria-label="A scope: the inputs A and B as square waves, and the output voltage rising and falling as the gate charges and drains its load."></canvas></div>
+    </div>
+    <div class="cursorbox" id="heroReads"></div>
+    <p class="note">Click A and B. Green transistors are on and grey ones are off. Exactly one network, the p-channel pull-up on top or the n-channel pull-down below, connects Out at a time. Dots only move while the output's load is charging or draining. Once it settles, no current flows at all, which is why a chip with billions of these can idle cool. Notice the NAND falls more slowly than it rises: its two n-channel parts are in series. Problems C3 and C4 fix that.</p>
+  </div>
+</section>
+
+<section class="topic" id="bigpic" data-title="The big picture">
+  <span class="eyebrow">Start here · no prior knowledge needed</span>
+  <h3>The big picture: one transistor, two jobs</h3>
+  <p>A MOSFET is a valve for current, and its gate voltage sets how far the valve opens. The gate itself takes no steady current, because it's insulated from the channel by a thin layer of glass. Everything this week comes back to one question: <b>for a given gate voltage, how much current can the channel carry, and where does that leave the output?</b></p>
+  <p><b>MOSFET HW 3 asks it about power.</b> A power MOSFET like the AOTFL296L can carry tens of amps. Whether it survives depends on the heat it makes, \(P = V_{DS} I_D\). A practice part in a plain TO-220 package can shed about 2 W. At 10 V across it, that's only 0.2 A. As a switch with 0.1 V across it, the same 2 W allows 20 A. That hundredfold gap is why power MOSFETs are almost always run as switches.</p>
+  <ul>
+    <li><b>M1</b> wires a MOSFET's gate to its drain, which forces it into saturation, and asks what voltage gives 0.5 A.</li>
+    <li><b>M2</b> pulls \(\beta_n\) out of a real datasheet, derives the on-resistance \(R_{DS(on)}\) from Sah's equation, and computes it.</li>
+    <li><b>M3</b> finds how much current the package's heat limit allows, first with 5 V across the part and then with 0.2 V.</li>
+    <li><b>M4</b> lets an op-amp choose the gate voltage, so a MOSFET holds a load at an exact voltage. You find the gate voltage it settles on.</li>
+  </ul>
+  <p><b>Digital CMOS HW asks it about logic.</b> A logic gate has to pull its output all the way up to the supply for a 1, or all the way down to ground for a 0, and do it fast. CMOS pairs an n-channel network that pulls down with a p-channel network that pulls up.</p>
+  <ul>
+    <li><b>C1 and C2</b> explain why each type of MOSFET can only pull one way properly.</li>
+    <li><b>C3 and C4</b> size the transistors in two 3-input gates so they switch exactly as fast as a plain inverter.</li>
+    <li><b>C5</b> reads an unfamiliar 8-transistor gate and fills in its truth table.</li>
+  </ul>
+  <div class="analogy"><span class="eyebrow">Analogy · a tap and a drain</span><p>Picture a sink. A logic gate's output is the water level. The p-channel pull-up is a tap from the supply, and the n-channel pull-down is the drain. CMOS opens exactly one of them at a time, so the sink ends up full or empty, never with water running straight from the tap to the drain. In a power circuit there's only one valve, and the question is how much flow it can pass before it overheats.</p></div>
+  <p class="key">Power: the gate sets the current, and heat sets the limit. Logic: the gate decides which network connects, and size decides the speed.</p>
+</section>
+
+<section class="part" id="partM" data-title="MOSFET HW 3 · power">
+  <div class="part-head">
+    <div class="part-letter">M</div>
+    <div class="eyebrow">MOSFET HW 3 · 19 pts</div>
+    <h2>A power MOSFET: current, resistance, heat</h2>
+  </div>
+  <div class="big"><span class="eyebrow">The big idea</span><p>Sah's equations turn a datasheet's two numbers, \(V_T\) and one test point, into a model of the whole part. That model gives the voltage for a current, the on-resistance, and, with the package's thermal resistance, how many amps the part can carry before it cooks.</p></div>
+
+  <div class="topic" id="sah" data-title="Sah's equations, again">
+    <span class="eyebrow">Foundation · a recap from last week</span>
+    <h3>Sah's equations in one box</h3>
+    <p><b>What they are.</b> Two formulas for an n-channel MOSFET's drain current, one for each region where it conducts. \(V_T\) is the threshold, the gate-to-source voltage where a channel first forms. The <b>overdrive</b> \(V_{GS} - V_T\) is how far past threshold the gate sits, and it's what actually sets the current.</p>
+    <p><b>Why we care.</b> Every MOSFET problem this week is one of these two formulas, used forwards or backwards. The only judgement call is which region you're in.</p>
+    <div class="thm"><span class="eyebrow">Sah's equations · n-channel</span>
+      <p>Cutoff, \(V_{GS} \le V_T\): \(\;I_D = 0\)</p>
+      <p>Triode (ohmic), \(V_{DS} \lt V_{GS} - V_T\):</p>\[I_D = \beta_n\left[(V_{GS} - V_T)\,V_{DS} - \tfrac{1}{2}V_{DS}^2\right]\]
+      <p>Saturation, \(V_{DS} \ge V_{GS} - V_T\):</p>\[I_D = \frac{\beta_n}{2}\,(V_{GS} - V_T)^2\]</div>
+    <p>\(\beta_n = \mu_n C_{ox}(W/L)\) packs the part's construction into one number with units of A/V². \(\mu_n\) is how easily electrons move, \(C_{ox}\) is how much charge the gate pulls in per volt, and \(W/L\) is the channel's width over its length. For a p-channel part, use \(V_{SG}\), \(V_{SD}\) and \(|V_T|\) in the same formulas.</p>
+    <p class="key">Find the region first: compare \(V_{DS}\) with the overdrive \(V_{GS} - V_T\).</p>
+  </div>
+
+  <div class="topic" id="diode" data-title="The diode connection">
+    <span class="eyebrow">Topic M1 · from first principles</span>
+    <h3>The diode connection: gate tied to drain</h3>
+    <p><b>What it is.</b> Wire a MOSFET's gate straight to its drain. Now \(V_{GS}\) and \(V_{DS}\) are the same voltage, and the part has only two terminals that matter. It's called <b>diode-connected</b> because, like a diode, it conducts nothing until the voltage across it passes a threshold, then conducts more and more steeply.</p>
+    <p><b>Why we care.</b> This one wiring trick shows up everywhere. It's how chips make reference voltages and current mirrors, it's the setup a power MOSFET's datasheet uses for its test point (M2a), and it's exactly what an n-channel part becomes when it's used as a pull-up in logic (C1). It also has a property that makes it easy to solve: <b>it's always in saturation</b>.</p>
+    <p>Here's why. Saturation needs \(V_{DS} \ge V_{GS} - V_T\). With \(V_{DS} = V_{GS}\), that reads \(V_{GS} \ge V_{GS} - V_T\), which is true for any positive \(V_T\). The drain always sits a full threshold past the edge. So once it's on, only the square law applies, and you can solve it backwards for the voltage that gives a current:</p>
+    <div class="mbox">\[V_{GS} = V_T + \sqrt{\frac{2 I_D}{\beta_n}}\]</div>
+    <div class="analogy"><span class="eyebrow">Analogy · a door that opens itself</span><p>Picture a door whose handle is pushed by the crowd waiting behind it. The more people press in, the wider it opens. A diode-connected MOSFET opens its own channel with the same voltage that pushes current through it.</p></div>
+    <div class="panel" id="diodePanel">
+      <div class="panel-head"><span class="t">Where the diode connection lands · practice part</span></div>
+      <canvas id="diodeCv" class="p2" style="height:300px" aria-label="A family of drain current curves against drain voltage, one per gate voltage, with the triode region shaded. A dashed line marks the points where the drain voltage equals the gate voltage. It always lands in the saturation region."></canvas>
+      <div class="ctlgrid"><div class="sl"><label for="diodeV"><span>V<sub>in</sub> = V<sub>GS</sub> = V<sub>DS</sub></span> <b id="diodeVOut"></b></label><input type="range" id="diodeV" min="0" max="6" step="0.01" value="3.5"></div></div>
+      <div class="cursorbox" id="diodeReads"></div>
+      <p class="note">Each grey curve is the part at one gate voltage. The shaded zone left of the dotted edge is triode. Tying the gate to the drain picks the single point on each curve where \(V_{DS} = V_{GS}\), and those points (dashed orange) all sit in saturation, a full \(V_T\) right of the edge. The practice part has \(V_T\) = 1.5 V and \(\beta\) = 0.18 A/V².</p>
+    </div>
+    <p class="key">Gate tied to drain means saturation, always. Solve the square law for \(V_{GS}\).</p>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="m1" data-title="Problem M1">
+      <div class="prob-head"><span class="pnum">Problem M1</span><span class="eyebrow">the voltage for 0.5 A</span><span class="pts">3 pts</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find \(V_{in}\)</b> that makes \(I_D\) = 0.5 A in the circuit where Vin drives both the gate and the drain of M1 (source grounded). \(V_T\) = 2.0 V and \(\beta_n\) = 120 mA/V².</p>
+        <ol class="steps">
+          <li><h5>Read the connection</h5><p>The gate and drain share a wire, so \(V_{GS} = V_{DS} = V_{in}\).</p></li>
+          <li><h5>Find the region</h5><p>\(V_{DS} = V_{GS}\) is always at least \(V_{GS} - V_T\), so the part is in saturation.</p></li>
+          <li><h5>Solve the square law for the overdrive</h5><div class="mbox">\[V_{GS} - V_T = \sqrt{\frac{2 I_D}{\beta_n}} = \sqrt{\frac{2(0.5\text{ A})}{0.12\text{ A/V}^2}}\]</div></li>
+          <li><h5>Add the threshold back</h5><p>\(V_{in} = V_T + (V_{GS} - V_T)\). Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">V<sub>in</sub> = 4.887 V<small>The overdrive is \(\sqrt{8.333}\) = 2.887 V, and 2 V + 2.887 V = 4.887 V. Check: (0.12/2)(2.887)² = 0.500 A. Leaving out the ½ in the square law gives 4.041 V, a common slip.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+
+  <div class="topic" id="power" data-title="Power MOSFETs and β">
+    <span class="eyebrow">Topic M2a · reading a real datasheet</span>
+    <h3>Power MOSFETs: millions of channels in parallel</h3>
+    <p><b>What it is.</b> A power MOSFET like the AOTFL296L is built from millions of tiny transistor cells side by side on one chip, all sharing a gate, drain and source. Electrically, that's one transistor with an enormous channel width \(W\), and so an enormous \(\beta_n = \mu_n C_{ox}(W/L)\).</p>
+    <p><b>Why we care.</b> A big \(\beta_n\) means huge current for a small overdrive, and tiny resistance when the part is on. Last week's small switch had \(\beta\) near 0.1 A/V². Power parts run into tens of A/V². The homework asks you to get this one number from the datasheet, because every later part of M2 and M3 builds on it.</p>
+    <p>Datasheets don't print \(\beta\). They print a typical \(V_T\) and one measured current at a stated \(V_{GS}\) and \(V_{DS}\). If that point is in saturation, solve the square law for \(\beta_n\):</p>
+    <div class="mbox">\[\beta_n = \mu_n C_{ox}\frac{W}{L} = \frac{2\,I_D}{(V_{GS} - V_T)^2}\]</div>
+    <details class="deeper"><summary>Why "typical"? Datasheets give ranges</summary><div><p>The AOTFL296L's threshold is listed as a range, with 2.9 V the typical value. Two parts from the same reel can differ by a few tenths of a volt, which changes the current a lot at small overdrives. Designers use the typical value to estimate and the extremes to make sure the circuit still works.</p></div></details>
+    <details class="quick"><summary><span>Quick check: a datasheet tests a part with \(V_{GS} = V_{DS}\) = 6 V and \(V_T\) = 2 V. Is that point in saturation?</span></summary><div><p>Yes. The edge is \(V_{GS} - V_T\) = 4 V and \(V_{DS}\) = 6 V is past it. Any test with \(V_{DS} = V_{GS}\) is the diode connection from M1, which is always in saturation.</p></div></details>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="m2a" data-title="Problem M2a">
+      <div class="prob-head"><span class="pnum">Problem M2a</span><span class="eyebrow">β<sub>n</sub> of the AOTFL296L</span><span class="pts">2 pts</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find \(\beta_n\)</b> for the AOTFL296L using Sah's equation with \(\beta_n = \mu_n C_{ox} W/L\). It has a typical \(V_T\) of 2.9 V, and \(I_D\) = 66 A at \(V_{DS} = V_{GS}\) = 5 V.</p>
+        <ol class="steps">
+          <li><h5>Read the test point</h5><p>\(V_{GS} = V_{DS}\) = 5 V and \(I_D\) = 66 A, with \(V_T\) = 2.9 V.</p></li>
+          <li><h5>Find the region</h5><p>The edge is \(V_{GS} - V_T\) = 2.1 V, and \(V_{DS}\) = 5 V is past it. Saturation.</p></li>
+          <li><h5>Name the bundle</h5><p>Write the square law with \(\mu_n C_{ox}W/L\) replaced by \(\beta_n\).</p></li>
+          <li><h5>Solve for β<sub>n</sub></h5><p>Compute it.</p><div class="mbox">\[\beta_n = \frac{2\,I_D}{(V_{GS} - V_T)^2} = \frac{2(66\text{ A})}{(2.1\text{ V})^2}\]</div></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">β<sub>n</sub> = 29.93 A/V²<small>Exactly 132/4.41 = 4400/147 A/V². That's about 270 times last week's small n-channel switch. Keep every digit for M2c.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+
+  <div class="topic" id="rdson" data-title="On-resistance from Sah">
+    <span class="eyebrow">Topic M2b · from first principles</span>
+    <h3>When a channel is just a resistor</h3>
+    <p><b>What it is.</b> A MOSFET used as a switch is driven hard on, with a large \(V_{GS}\), and carries its load's current with only a tiny \(V_{DS}\) across it. In that corner of the triode region, the current is very nearly proportional to \(V_{DS}\). Current proportional to voltage is Ohm's law, so the channel behaves like a plain resistor. Its value is the <b>on-resistance</b>, \(R_{DS(on)} = V_{DS}/I_D\).</p>
+    <p><b>Why we care.</b> \(R_{DS(on)}\) is the single number that rates a switch. It sets the voltage the switch steals from the load, \(I R_{DS(on)}\), and the heat it makes, \(I^2 R_{DS(on)}\). Run 20 A through 20 mΩ and the switch makes 8 W. Through 5 mΩ, it makes 2 W. Finding a formula for it from Sah's equation lets you predict it from \(\beta\) and the gate drive, before you buy the part.</p>
+    <p>The trick is to look at the size of the two terms in the triode formula. \((V_{GS} - V_T)V_{DS}\) grows in step with \(V_{DS}\). \(\tfrac12 V_{DS}^2\) grows with its square, so when \(V_{DS}\) is a few tenths of a volt it's tiny by comparison. Drop it, and what's left is a straight line through the origin. M2b asks you to finish that derivation.</p>
+    <div class="panel" id="rdsPanel">
+      <div class="panel-head"><span class="t">How good is the straight line? · practice part</span></div>
+      <canvas id="rdsCv" class="p2" style="height:270px" aria-label="Drain current against drain voltage in the triode region: the full curve from Sah's equation, and the straight line left after dropping the squared term. They agree near the origin and separate as the drain voltage grows."></canvas>
+      <div class="ctlgrid">
+        <div class="sl"><label for="rdsG"><span>V<sub>GS</sub>, gate drive</span> <b id="rdsGOut"></b></label><input type="range" id="rdsG" min="2.5" max="10" step="0.01" value="4.5"></div>
+        <div class="sl"><label for="rdsD"><span>V<sub>DS</sub>, the dot</span> <b id="rdsDOut"></b></label><input type="range" id="rdsD" min="0.01" max="3" step="0.01" value="0.3"></div>
+      </div>
+      <div class="cursorbox" id="rdsReads"></div>
+      <p class="note">The blue curve is Sah's full triode equation and the orange line drops its \(V_{DS}^2/2\) term. At a switch's typical few tenths of a volt they agree within a few percent, and the error grows as \(V_{DS}\) approaches the edge. Turn up the gate drive and the line gets steeper: less resistance. The practice part has \(V_T\) = 1.5 V and \(\beta\) = 0.18 A/V².</p>
+    </div>
+    <p class="key">At small \(V_{DS}\), drop the squared term and the channel is a resistor.</p>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="m2b" data-title="Problem M2b">
+      <div class="prob-head"><span class="pnum">Problem M2b</span><span class="eyebrow">derive R<sub>DS(on)</sub></span><span class="pts">2 pts</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Derive \(R_{DS(on)} = V_{DS}/I_D\)</b> in terms of \(\beta_n\), \(V_{GS}\) and \(V_T\), starting from Sah's ohmic-region equation and neglecting the \(V_{DS}^2/2\) term.</p>
+        <ol class="steps">
+          <li><h5>Start from the ohmic equation</h5><div class="mbox">\[I_D = \beta_n\left[(V_{GS} - V_T)V_{DS} - \frac{V_{DS}^2}{2}\right]\]</div></li>
+          <li><h5>Drop the squared term</h5><p>At small \(V_{DS}\) it's negligible next to the first term.</p><div class="mbox">\[I_D \approx \beta_n (V_{GS} - V_T)\,V_{DS}\]</div></li>
+          <li><h5>Divide</h5><p>Put that \(I_D\) under \(V_{DS}\) and cancel. Write the result.</p><div class="mbox">\[R_{DS(on)} = \frac{V_{DS}}{I_D} \approx \frac{V_{DS}}{\beta_n (V_{GS} - V_T)\,V_{DS}}\]</div></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(R_{DS(on)} = \dfrac{1}{\beta_n\,(V_{GS} - V_T)}\)<small>\(V_{DS}\) cancels, so the resistance doesn't depend on the current: a true resistor. More overdrive or a bigger \(\beta_n\) means less resistance.</small></div>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="m2c" data-title="Problem M2c">
+      <div class="prob-head"><span class="pnum">Problem M2c</span><span class="eyebrow">the AOTFL296L's R<sub>DS(on)</sub></span><span class="pts">2 pts</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Calculate \(R_{DS(on)}\)</b> for the AOTFL296L using the expression from M2b and \(\beta_n\) from M2a. (Hint: between 10 and 20 mΩ.)</p>
+        <ol class="steps">
+          <li><h5>Choose the gate drive</h5><p>The problem doesn't name one, so use the datasheet's test drive, \(V_{GS}\) = 5 V. The overdrive is 5 − 2.9 = 2.1 V.</p></li>
+          <li><h5>Substitute</h5><p>Compute it.</p><div class="mbox">\[R_{DS(on)} = \frac{1}{\beta_n\,(2.1\text{ V})}, \quad \beta_n \text{ from M2a}\]</div></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">R<sub>DS(on)</sub> = 15.91 mΩ<small>Exactly 7/440 Ω, inside the hint. A shortcut: combining M2a and M2b gives \(R_{DS(on)} = (V_{GS} - V_T)/(2 I_D)\) = 2.1/132. At 10 A it keeps only 0.16 V and makes 1.6 W of heat. With a 10 V gate drive it would fall to 4.7 mΩ.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+
+  <div class="topic" id="heat" data-title="Heat is the real limit">
+    <span class="eyebrow">Topic M3 · thermal resistance</span>
+    <h3>Heat is the real limit</h3>
+    <p><b>What it is.</b> A MOSFET turns \(P = V_{DS} I_D\) into heat in a tiny patch of silicon, the <b>junction</b>. That heat has to flow out through the package into the surrounding air. The package resists the flow, and its <b>thermal resistance</b> \(\theta_{JA}\), in °C/W, says how many degrees hotter the junction runs than the air for every watt:</p>
+    <div class="mbox">\[T_J = T_A + P\,\theta_{JA}\]</div>
+    <p><b>Why we care.</b> Silicon has a hard temperature limit, \(T_{J(max)}\), usually 150 or 175 °C. Past it the part degrades or fails. A datasheet's headline current, like 66 A, assumes perfect cooling. In a real box, the heat the package can shed is what limits you. Turning the equation around gives the most power the part can handle:</p>
+    <div class="mbox">\[P_{max} = \frac{T_{J(max)} - T_A}{\theta_{JA}} \qquad I_{D(max)} = \frac{P_{max}}{V_{DS}}\]</div>
+    <p>The second formula is the whole story of M3. The heat budget is fixed by the package and the room. How much <i>current</i> it buys depends on how much voltage sits across the part. A switch that's fully on keeps only a few tenths of a volt, so it can carry many times the current of a part working as an amplifier with volts across it.</p>
+    <div class="analogy"><span class="eyebrow">Analogy · Ohm's law for heat</span><p>Heat flow acts like current, temperature acts like voltage, and \(\theta_{JA}\) is a resistor between the junction and the room. The junction's temperature rise is \(P\theta_{JA}\), just as a resistor's voltage is \(IR\). A heatsink is a smaller resistor in parallel, letting the same heat out with a smaller rise.</p></div>
+    <div class="panel" id="heatPanel">
+      <div class="panel-head"><span class="t">The safe region · practice parts</span><span class="status" id="heatStatus"></span></div>
+      <div class="heroseg"><div class="seg" id="heatSeg" role="group" aria-label="Package">
+        <button type="button" data-k="to220" aria-pressed="true">TO-220, no heatsink (62.5 °C/W)</button>
+        <button type="button" data-k="sink" aria-pressed="false">TO-220 on a heatsink (8 °C/W)</button>
+        <button type="button" data-k="sot" aria-pressed="false">SOT-23 (250 °C/W)</button>
+      </div></div>
+      <canvas id="heatCv" class="p2" style="height:300px" aria-label="Drain current against drain voltage on log scales. A curve marks the largest current the package's heat limit allows at each voltage, and the region above it is shaded as too hot. A dot marks the chosen operating point."></canvas>
+      <div class="ctlgrid">
+        <div class="sl"><label for="heatV"><span>V<sub>DS</sub>, across the part</span> <b id="heatVOut"></b></label><input type="range" id="heatV" min="-2" max="1.6" step="0.01" value="0.7"></div>
+        <div class="sl"><label for="heatI"><span>I<sub>D</sub>, through it</span> <b id="heatIOut"></b></label><input type="range" id="heatI" min="-2" max="2" step="0.01" value="-0.7"></div>
+        <div class="sl"><label for="heatT"><span>T<sub>A</sub>, the room</span> <b id="heatTOut"></b></label><input type="range" id="heatT" min="0" max="100" step="1" value="25"></div>
+      </div>
+      <div class="cursorbox" id="heatReads"></div>
+      <p class="note">Every point on the curve makes exactly \(P_{max}\) of heat, so the curve is \(I_D = P_{max}/V_{DS}\): ten times less voltage allows ten times more current. Drag \(V_{DS}\) down to switch-like values and watch the allowed current shoot up. A hot room or a worse package lowers the whole curve. These practice parts have \(T_{J(max)}\) = 150 °C.</p>
+    </div>
+    <p class="key">The package fixes the heat, \(P_{max} = (T_{J(max)} - T_A)/\theta_{JA}\). The voltage across the part decides how much current that heat buys.</p>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="m3a" data-title="Problem M3a">
+      <div class="prob-head"><span class="pnum">Problem M3a</span><span class="eyebrow">the current limit at 5 V</span><span class="pts">3 pts</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find the largest continuous \(I_D\)</b> the AOTFL296L can reliably carry with \(V_{DS}\) = 5 V at \(T_A\) = 25 °C, given \(\theta_{JA}\) = 45 °C/W (TO-220F) and \(T_{J(max)}\) = 175 °C. (Hint: between 0.5 and 1.0 A.)</p>
+        <ol class="steps">
+          <li><h5>Model the heat flow</h5><p>The junction runs \(P\,\theta_{JA}\) above the room: \(T_J = T_A + P\theta_{JA}\).</p></li>
+          <li><h5>Find the heat budget</h5><p>Set \(T_J\) to its limit and solve for \(P\).</p><div class="mbox">\[P_{max} = \frac{175\,{}^\circ\text{C} - 25\,{}^\circ\text{C}}{45\,{}^\circ\text{C/W}} = 3.333\text{ W}\]</div></li>
+          <li><h5>Turn heat into current</h5><p>\(P = V_{DS} I_D\), so divide by 5 V. Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">I<sub>D(max)</sub> = 0.6667 A<small>Exactly 2/3 A, inside the hint. Only about 1% of the 66 A in the datasheet's headline: with 5 V across it, this part is limited by heat, not by its channel.</small></div>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="m3b" data-title="Problem M3b">
+      <div class="prob-head"><span class="pnum">Problem M3b</span><span class="eyebrow">the current limit at 0.2 V</span><span class="pts">3 pts</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Repeat M3a</b> with \(V_{DS}\) = 0.2 V, still at \(T_A\) = 25 °C.</p>
+        <ol class="steps">
+          <li><h5>Keep the heat budget</h5><p>Same package, room and limit, so \(P_{max}\) is still 3.333 W.</p></li>
+          <li><h5>Divide by the new voltage</h5><p>\(I_D = P_{max}/0.2\text{ V}\). Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">I<sub>D(max)</sub> = 16.67 A<small>Exactly 50/3 A, 25 times M3a's current for the same 3.333 W of heat. That's why power MOSFETs are run as switches. One catch: at a 5 V gate drive, Sah's triode equation gives only about 12.0 A at 0.2 V. Reaching 16.67 A at 0.2 V needs 12 mΩ, which takes about 5.8 V on the gate.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+
+  <div class="topic" id="follower" data-title="An op-amp steering a MOSFET">
+    <span class="eyebrow">Topic M4 · feedback</span>
+    <h3>An op-amp steering a MOSFET</h3>
+    <p><b>What it is.</b> An op-amp drives the MOSFET's gate, and the MOSFET's source feeds a load. The load's voltage is wired back to the op-amp's − input. The op-amp compares that with a reference on its + input and keeps adjusting the gate until the two match. This is a <b>linear regulator</b>: the reference sets the output voltage, and the MOSFET supplies the muscle.</p>
+    <p><b>Why we care.</b> An op-amp can only supply milliamps, and its output can't hold a precise voltage under a heavy load. A MOSFET's gate takes no current at all, so the op-amp never has to supply the load. With 51 Ω on the output, the load can draw nearly 90 mA while the op-amp supplies none of it. The same idea, with bigger parts, sits in bench power supplies and the voltage regulators on every circuit board.</p>
+    <p>Solving it takes three facts, in order:</p>
+    <ol>
+      <li><b>The ideal op-amp with negative feedback</b> makes \(V_- = V_+\). That sets Vout to the reference.</li>
+      <li><b>The gate takes no current</b>, so the MOSFET's \(I_D\) is the load's current, \(V_{out}/R_{load}\).</li>
+      <li><b>The MOSFET is in saturation</b>, because its drain is on a high supply. The square law gives the \(V_{GS}\) it needs for that current, and the gate sits \(V_{GS}\) above the source: \(V_{Gate} = V_{out} + V_{GS}\).</li>
+    </ol>
+    <div class="analogy"><span class="eyebrow">Analogy · cruise control</span><p>The reference is the speed you set. The op-amp watches the speedometer (Vout) and works the throttle (the gate) until the speed matches. Uphill, with a heavier load, it opens the throttle further. You never see the throttle position. The car just holds its speed.</p></div>
+    <div class="panel" id="folPanel">
+      <div class="panel-head"><span class="t">Op-amp + MOSFET regulator · practice part</span><span class="status" id="folStatus"></span></div>
+      <div class="duo">
+        <div class="schbox" id="folSch" style="--ar:1.3"></div>
+        <div class="side"><div class="cursorbox" id="folReads"></div></div>
+      </div>
+      <div class="ctlgrid">
+        <div class="sl"><label for="folV"><span>reference on the + input</span> <b id="folVOut"></b></label><input type="range" id="folV" min="0.5" max="10" step="0.01" value="3"></div>
+        <div class="sl"><label for="folR"><span>R<sub>load</sub></span> <b id="folROut"></b></label><input type="range" id="folR" min="10" max="200" step="1" value="100"></div>
+      </div>
+      <p class="note">Change the load and Vout doesn't move: the op-amp raises or lowers the gate to suit. Push the reference high with a small load and the gate needs more than the op-amp can give (this practice op-amp tops out at 10.5 V from its 12 V supply), so regulation fails. The practice MOSFET has \(V_T\) = 2.0 V and \(\beta\) = 0.3 A/V².</p>
+    </div>
+    <p class="key">Feedback sets Vout. The load sets \(I_D\). The square law sets \(V_{GS}\). The gate sits at \(V_{out} + V_{GS}\).</p>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="m4" data-title="Problem M4">
+      <div class="prob-head"><span class="pnum">Problem M4</span><span class="eyebrow">the gate voltage</span><span class="pts">4 pts</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find \(V_{Gate}\)</b> for the regulator with a 4.5 V reference, M1's drain on 12 V and a 51 Ω load. The op-amp is ideal, and M1 has \(V_T\) = 1.5 V and \(\beta_n\) = 200 mA/V² and works in saturation. (Hint: between 6.5 and 7.5 V.)</p>
+        <ol class="steps">
+          <li><h5>Use the op-amp rule</h5><p>Negative feedback makes \(V_- = V_+\), so \(V_{out}\) = 4.5 V.</p></li>
+          <li><h5>Find the current</h5><p>The gate takes none, so \(I_D = V_{out}/R_{load}\) = 4.5 V/51 Ω = 88.24 mA.</p></li>
+          <li><h5>Solve the square law for V<sub>GS</sub></h5><div class="mbox">\[V_{GS} = V_T + \sqrt{\frac{2 I_D}{\beta_n}} = 1.5 + \sqrt{\frac{2(0.08824)}{0.2}} = 2.439\text{ V}\]</div><p>Check: \(V_{DS}\) = 12 − 4.5 = 7.5 V, far above the 0.939 V overdrive. Saturation holds.</p></li>
+          <li><h5>Climb from the source to the gate</h5><p>\(V_{Gate} = V_{out} + V_{GS}\). Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">V<sub>Gate</sub> = 6.939 V<small>Inside the hint. M1 drops the other 7.5 V and turns 7.5 V × 88.24 mA = 0.662 W into heat, more than the load's 0.397 W. That's the price of a linear regulator. Without the ½ in the square law you'd get 6.664 V.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="part" id="partC" data-title="Digital CMOS HW · logic">
+  <div class="part-head">
+    <div class="part-letter">C</div>
+    <div class="eyebrow">Digital CMOS HW · 18 pts</div>
+    <h2>Logic gates from n- and p-channel switches</h2>
+  </div>
+  <div class="big"><span class="eyebrow">The big idea</span><p>A CMOS gate is two networks of switches facing each other: p-channel parts that can pull the output fully up, and n-channel parts that can pull it fully down. Arrange them in series and parallel and they compute logic. Size them right and every gate switches as fast as the simplest one.</p></div>
+
+  <div class="topic" id="cmos" data-title="Logic from two networks">
+    <span class="eyebrow">Foundation · how CMOS works</span>
+    <h3>Logic from two networks</h3>
+    <p><b>What it is.</b> In digital logic, a MOSFET is a switch. An n-channel part is <b>on when its gate is 1</b> (at Vdd) and off when it's 0 (at ground). A p-channel part is the opposite: <b>on when its gate is 0</b>. A CMOS (complementary MOS) gate puts a <b>pull-up network</b> of p-channel parts between Vdd and the output, and a <b>pull-down network</b> of n-channel parts between the output and ground. For every input combination, exactly one network conducts.</p>
+    <p><b>Why we care.</b> Because one network is always open, no current flows from Vdd to ground once the output settles. The only current a CMOS gate draws is the brief burst that charges or drains the wires it drives. That's what lets a phone hold billions of transistors and still last a day on a battery. Older logic families burned power continuously, and chips that size would have melted.</p>
+    <p>The networks compute logic through how they're wired:</p>
+    <ul>
+      <li><b>Series</b> parts conduct only if <i>all</i> of them are on: an AND.</li>
+      <li><b>Parallel</b> parts conduct if <i>any</i> of them is on: an OR.</li>
+      <li>The two networks are <b>duals</b>: where the pull-down has parts in series, the pull-up has the matching parts in parallel, and the other way round. That's what guarantees exactly one network conducts.</li>
+    </ul>
+    <p>Because the pull-down pulls the output low when its condition is true, a CMOS gate always produces the <i>inverse</i> of its pull-down's logic. Two n-channel parts in series (A AND B pulls low) make a <b>NAND</b>. Two in parallel make a <b>NOR</b>. The hero at the top of the page lets you click through all three basic gates.</p>
+    <p class="key">p-channel on at 0, n-channel on at 1. Series is AND, parallel is OR. The output is the inverse of the pull-down's condition.</p>
+  </div>
+
+  <div class="topic" id="weak" data-title="Strong and weak levels">
+    <span class="eyebrow">Topics C1 and C2 · why each type pulls one way</span>
+    <h3>Strong and weak levels</h3>
+    <p><b>What it is.</b> A MOSFET only conducts while its gate is at least a threshold past its <i>source</i>. As a pull-up or pull-down drives the output, the output voltage is one of the transistor's terminals, so the transistor's own gate drive changes as the output moves. Put the right type in the right place and the drive stays strong all the way. Put the wrong type there and the drive fades to nothing a threshold short of the goal. That leftover is called a <b>weak</b> level.</p>
+    <p><b>Why we care.</b> A logic 1 that only reaches Vdd − \(V_T\) is a damaged signal. The next gate sees a voltage that isn't quite a 1, so its p-channel parts don't fully turn off and current leaks through it all the time, wasting power. Its noise margin shrinks, and the last stretch of the edge is slow. This is the reason CMOS pull-ups are always p-channel and pull-downs are always n-channel.</p>
+    <p>Follow the voltages for an n-channel part pulling up. Its gate is at Vdd and its drain is at Vdd, so its <b>source is the output</b>:</p>
+    <div class="mbox">\[V_{GS} = V_{dd} - V_{out}\]</div>
+    <p>As the output charges up, \(V_{GS}\) shrinks. When \(V_{out}\) reaches \(V_{dd} - V_T\), \(V_{GS}\) is down to \(V_T\) and the channel is gone. The gate is also tied to the drain here, so it's M1's diode connection again, always in saturation, with a current that dies away as \((V_{GS} - V_T)^2\). A p-channel pull-up has its source on Vdd instead, so its \(V_{SG}\) stays at the full Vdd the whole way up.</p>
+    <p>A p-channel part pulling down is the mirror image. Its gate and drain are at ground and its source is the output, so \(V_{SG} = V_{out}\). The output can only fall to \(|V_T|\).</p>
+    <div class="tbl"><table>
+      <thead><tr><th>part</th><th>pulling up to Vdd</th><th>pulling down to 0 V</th></tr></thead>
+      <tbody>
+        <tr><td>n-channel</td><td>weak: stops at Vdd − \(V_T\)</td><td>strong: reaches 0 V</td></tr>
+        <tr><td>p-channel</td><td>strong: reaches Vdd</td><td>weak: stops at \(|V_T|\)</td></tr>
+      </tbody>
+    </table></div>
+    <div class="analogy"><span class="eyebrow">Analogy · a siphon</span><p>A siphon moves water only while the far end sits lower than the near end. Use it to fill a tank and the flow slows as the levels close in, then stops before the tank is full. The wrong-way transistor is a siphon: the very thing it's filling takes away the drive it needs.</p></div>
+    <div class="panel" id="weakPanel">
+      <div class="panel-head"><span class="t">Right part against wrong part · practice values</span></div>
+      <div class="heroseg"><div class="seg" id="weakSeg" role="group" aria-label="Direction">
+        <button type="button" data-k="up" aria-pressed="true">pulling up</button>
+        <button type="button" data-k="down" aria-pressed="false">pulling down</button>
+      </div></div>
+      <canvas id="weakCv" class="p2" style="height:290px" aria-label="Output voltage against time for the right transistor type, which reaches the rail, and the wrong type, which stalls a threshold away from it."></canvas>
+      <div class="ctlgrid"><div class="sl"><label for="weakT"><span>threshold |V<sub>T</sub>|</span> <b id="weakTOut"></b></label><input type="range" id="weakT" min="0.3" max="2" step="0.01" value="0.8"></div></div>
+      <div class="cursorbox" id="weakReads"></div>
+      <p class="note">Both parts drive the same 50 fF of stray capacitance from a 5 V supply. The green curve is the right type and the red curve is the wrong one. The p-channel part is drawn twice as wide, so both have the same β and the race is fair. Raise the threshold and the wrong part's level drops further from the rail. A larger threshold also slows its approach.</p>
+    </div>
+    <p class="key">n-channel passes a strong 0 and a weak 1. p-channel passes a strong 1 and a weak 0.</p>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="d1" data-title="Problem C1">
+      <div class="prob-head"><span class="pnum">Problem C1</span><span class="eyebrow">an n-channel pull-up</span><span class="pts">3 pts</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Explain, in complete sentences,</b> why an n-channel enhancement MOSFET is a poor digital pull-up. In the circuit, its gate and drain are on Vdd, its source drives Vout, R1 is a very large resistance and C1 is the stray capacitance.</p>
+        <ol class="steps">
+          <li><h5>Say what a pull-up must do</h5><p>Connect Vout to Vdd and charge C1 to a full logic 1.</p></li>
+          <li><h5>Find the transistor's drive</h5><p>The source is Vout, so \(V_{GS} = V_{dd} - V_{out}\). It shrinks as the output rises.</p></li>
+          <li><h5>Follow the charging</h5><p>The current falls with \((V_{GS} - V_T)^2\), so the output rises quickly at first and then crawls.</p></li>
+          <li><h5>Find where it stops</h5><p>At \(V_{out} = V_{dd} - V_T\), \(V_{GS} = V_T\) and the channel disappears. Put the reasons into sentences.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal a model answer</summary><div class="ans">
+          <div class="final">A weak, slow logic 1<small>In this circuit the n-channel MOSFET's source is the output, so its gate-to-source voltage is Vdd − Vout. As Vout rises, that voltage shrinks, and when Vout reaches Vdd − V<sub>T</sub> the gate is only a threshold above the source and the channel turns off. The output can never rise above Vdd − V<sub>T</sub>, so the logic 1 is degraded by a full threshold voltage (more, since the body effect raises V<sub>T</sub> as the source rises). The charging current also shrinks as (V<sub>GS</sub> − V<sub>T</sub>)² near the end, so the last part of the rise is very slow, and with nothing pulling it higher, R1 can drag the level down further. The weak high reduces noise margin, and it doesn't fully turn off the next gate's p-channel transistor, so that gate wastes power. A p-channel pull-up avoids all of this because its source stays on Vdd.</small></div>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="d2" data-title="Problem C2">
+      <div class="prob-head"><span class="pnum">Problem C2</span><span class="eyebrow">a p-channel pull-down</span><span class="pts">3 pts</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Explain, in complete sentences,</b> why a p-channel enhancement MOSFET is a poor digital pull-down. In the circuit, R1 runs from Vdd to Vout, the p-channel part's source is Vout, its gate and drain are grounded, and C1 is the stray capacitance.</p>
+        <ol class="steps">
+          <li><h5>Say what a pull-down must do</h5><p>Connect Vout to ground and drain C1 to a full logic 0.</p></li>
+          <li><h5>Find the transistor's drive</h5><p>The source is Vout and the gate is at 0 V, so \(V_{SG} = V_{out}\). It shrinks as the output falls.</p></li>
+          <li><h5>Follow the discharge</h5><p>The current falls with \((V_{SG} - |V_T|)^2\), so the output falls quickly at first and then crawls.</p></li>
+          <li><h5>Find where it stops</h5><p>At \(V_{out} = |V_T|\), \(V_{SG} = |V_T|\) and the channel disappears. Put the reasons into sentences.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal a model answer</summary><div class="ans">
+          <div class="final">A weak, slow logic 0<small>The p-channel MOSFET's source is the output and its gate is grounded, so its source-to-gate voltage is just Vout. As the output falls, that voltage shrinks, and when Vout reaches |V<sub>T</sub>| the channel turns off. The output can't fall below |V<sub>T</sub>|, so the logic 0 sits a threshold above ground instead of at 0 V, and the last part of the fall is very slow because the current shrinks as (V<sub>SG</sub> − |V<sub>T</sub>|)². R1 keeps pulling up the whole time, which raises the low level a little more. A weak low cuts the noise margin and leaves the next gate's n-channel transistor partly on, wasting power. An n-channel pull-down avoids this because its source stays at ground.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+
+  <div class="topic" id="sizing" data-title="Sizing for speed">
+    <span class="eyebrow">Topics C3 and C4 · transistor sizing</span>
+    <h3>Sizing for speed</h3>
+    <p><b>What it is.</b> A gate's output drives the capacitance of the wires and gates after it. Switching means charging or draining that capacitance through the transistors' channels, and the time it takes is about \(RC\). A channel's resistance follows its shape and its carriers:</p>
+    <div class="mbox">\[R_{channel} \propto \frac{L}{\mu\,W}\]</div>
+    <p>So a wider channel has less resistance. <b>Sizing</b> means choosing each transistor's width \(W\) (the length \(L\) is usually the smallest the process allows) so the gate's worst-case resistance matches a reference.</p>
+    <p><b>Why we care.</b> A chip runs at the speed of its slowest path. If a NAND gate falls twice as slowly as an inverter, every path through it is slower, and the whole chip's clock has to drop. Equal rise and fall times also keep pulses from shrinking or stretching as they pass through gates. Sizing is how designers make a complex gate behave exactly like the simplest one.</p>
+    <p>The reference is an inverter. Its n-channel part has width \(W\). Holes in p-channel silicon move about half as easily as electrons (\(\mu_n/\mu_p\) = 2 here), so its p-channel part needs twice the width, \(2W\), for the same resistance. Then use two rules for the other gates:</p>
+    <ul>
+      <li><b>Series parts add their resistances.</b> \(n\) equal parts in series have \(n\) times the resistance, so each must be \(n\) times wider to match. A 2-input NAND's two series n-channel parts are each \(2W\).</li>
+      <li><b>Parallel parts are sized for the worst case: only one on.</b> They often work alone (only one input switches), so each must match the reference by itself. Extra parts turning on only make it faster.</li>
+    </ul>
+    <div class="panel" id="sizePanel">
+      <div class="panel-head"><span class="t">Build a network, race the inverter</span><span class="status" id="sizeStatus"></span></div>
+      <div class="heroseg">
+        <div class="seg" id="sizeType" role="group" aria-label="Channel type"><button type="button" data-k="n" aria-pressed="true">n-channel (pull-down)</button><button type="button" data-k="p" aria-pressed="false">p-channel (pull-up)</button></div>
+        <div class="seg" id="sizeArr" role="group" aria-label="Arrangement"><button type="button" data-k="s" aria-pressed="true">in series</button><button type="button" data-k="p" aria-pressed="false">in parallel</button></div>
+      </div>
+      <canvas id="sizeCv" class="p2" style="height:290px" aria-label="Left: the network's transistors drawn as channels whose thickness shows their width. Right: the output's switching curve for this network against the reference inverter's."></canvas>
+      <div class="ctlgrid">
+        <div class="sl"><label for="sizeN"><span>how many transistors</span> <b id="sizeNOut"></b></label><input type="range" id="sizeN" min="1" max="4" step="1" value="2"></div>
+        <div class="sl"><label for="sizeW"><span>width of each, in units of W</span> <b id="sizeWOut"></b></label><input type="range" id="sizeW" min="0.5" max="12" step="0.5" value="1"></div>
+      </div>
+      <div class="cursorbox" id="sizeReads"></div>
+      <p class="note">The dashed curve is the reference inverter. Adjust the width until your network's worst case matches it, and the status turns green. For parallel parts, the worst case is one part on by itself.</p>
+    </div>
+    <details class="quick"><summary><span>Quick check: two p-channel parts in series, with \(\mu_n/\mu_p\) = 2. How wide should each be?</span></summary><div><p>4W. A single p-channel part needs 2W to match the inverter. Two in series double the resistance, so each needs twice that width.</p></div></details>
+    <p class="key">Series: multiply the width by the number in the stack. Parallel: size each for working alone. p-channel: start from 2W.</p>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="d3" data-title="Problem C3">
+      <div class="prob-head"><span class="pnum">Problem C3</span><span class="eyebrow">size the first 3-input gate</span><span class="pts">4 pts</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Size the transistors</b> in the gate with three p-channel parts in parallel from Vdd to Out, and three n-channel parts in series from Out to ground (inputs A, B, C). The n-channel parts should give the same fall time as an inverter with a \(W/L\) pull-down. Then, with \(\mu_n/\mu_p\) = 2, size the p-channel parts for equal rise and fall times. Give each width \(W\) as a multiple, without \(L\).</p>
+        <ol class="steps">
+          <li><h5>Set the reference</h5><p>The inverter has an n-channel \(W\) and, with \(\mu_n/\mu_p\) = 2, a p-channel \(2W\).</p></li>
+          <li><h5>Size the series pull-down</h5><p>Three in series add to three times one part's resistance. Each needs a third of the inverter's, so find the width.</p></li>
+          <li><h5>Size the parallel pull-up</h5><p>Worst case, one input is 0 and one part pulls up alone. It must match the inverter's p-channel part. Write both widths.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">n-channel pull-down widths = 3W · p-channel pull-up widths = 2W<small>Three 3W parts in series act like one W part. Each 2W p-channel part alone matches the inverter's pull-up. This gate is a 3-input NAND: Out falls only when A, B and C are all 1.</small></div>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="d4" data-title="Problem C4">
+      <div class="prob-head"><span class="pnum">Problem C4</span><span class="eyebrow">size the second 3-input gate</span><span class="pts">4 pts</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Size the transistors</b> in the gate with three p-channel parts in series from Vdd to Out, and three n-channel parts in parallel from Out to ground (inputs A, B, C). Use the same reference and \(\mu_n/\mu_p\) = 2 as C3, and give each width \(W\) as a multiple.</p>
+        <ol class="steps">
+          <li><h5>Size the parallel pull-down</h5><p>Worst case, one input is 1 and one n-channel part pulls down alone. It must match the inverter's \(W\) part.</p></li>
+          <li><h5>Start from the inverter's pull-up</h5><p>A single p-channel part needs \(2W\) to match.</p></li>
+          <li><h5>Size the series pull-up</h5><p>Three in series triple the resistance, so each must be three times as wide as \(2W\). Write both widths.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">n-channel pull-down widths = W · p-channel pull-up widths = 6W<small>Three 6W p-channel parts in series act like one 2W part. This gate is a 3-input NOR, and its huge p-channel parts are why designers prefer NAND gates: the NAND here needs 3W + 3W + 3W + 2W + 2W + 2W = 15W of channel, the NOR 3W + 18W = 21W.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+
+  <div class="topic" id="reading" data-title="Reading a CMOS gate">
+    <span class="eyebrow">Topic C5 · from a drawing to a truth table</span>
+    <h3>Reading a CMOS gate</h3>
+    <p><b>What it is.</b> Given a gate you've never seen, you can always find its truth table by treating each transistor as a switch. For each row of inputs, mark which parts are on, then see which network connects Out to a rail. If the pull-up connects, Out = 1. If the pull-down connects, Out = 0.</p>
+    <p><b>Why we care.</b> Chips are full of <b>complex gates</b> that do in one stage what would take several simple gates. They're smaller and faster, but you can't read their function off a symbol. Reading the transistors is the only way. It's also a check: in a correct CMOS gate, exactly one network conducts in every row. If both do, there's a short from Vdd to ground. If neither does, the output floats.</p>
+    <p>Two shortcuts make it quick:</p>
+    <ul>
+      <li>Write each network as a condition. A p-channel part with gate A conducts when A = 0, written \(\bar A\). Series parts multiply (AND), and parallel parts add (OR).</li>
+      <li>Some gates use inverted inputs, \(\bar A\) and \(\bar B\), made by small inverters inside the gate. A p-channel part with gate \(\bar A\) conducts when \(\bar A\) = 0, which means A = 1.</li>
+    </ul>
+    <div class="tbl"><table>
+      <thead><tr><th>example: 2-input NAND</th><th>condition</th></tr></thead>
+      <tbody>
+        <tr><td>pull-down: A and B n-channel in series</td><td>\(A\cdot B\)</td></tr>
+        <tr><td>pull-up: A and B p-channel in parallel</td><td>\(\bar A + \bar B\)</td></tr>
+        <tr><td>Out</td><td>\(\overline{A\cdot B}\): 1, 1, 1, 0</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Try it.</b> A pull-down network has an n-channel part with gate A in parallel with one whose gate is B. When does it pull Out low?</p>
+    <div class="mcq" data-answer="c">
+      <button type="button" data-k="a" data-fb="That's two parts in series. In parallel, either path can drain the output."><b>a.</b><span>Only when A and B are both 1</span></button>
+      <button type="button" data-k="b" data-fb="n-channel parts are on when their gates are 1, not 0."><b>b.</b><span>Only when A and B are both 0</span></button>
+      <button type="button" data-k="c" data-fb="Right. Parallel is OR, so this is the pull-down of a NOR gate."><b>c.</b><span>When A or B is 1</span></button>
+      <p class="mcq-fb" aria-live="polite"></p>
+    </div>
+    <p class="key">Mark each switch on or off, then ask which network connects. Exactly one should, every row.</p>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="d5" data-title="Problem C5">
+      <div class="prob-head"><span class="pnum">Problem C5</span><span class="eyebrow">the complex gate's truth table</span><span class="pts">4 pts</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Complete the Out column</b> for the CMOS gate whose pull-up is a parallel pair of p-channel parts (gates A and B) in series with another parallel pair (gates \(\bar A\) and \(\bar B\)), and whose pull-down is an A–B stack of n-channel parts in parallel with an \(\bar A\)–\(\bar B\) stack. Rows in order (B, A) = 00, 01, 10, 11.</p>
+        <ol class="steps">
+          <li><h5>Recall the switch rules</h5><p>p-channel is on when its gate is 0, n-channel when its gate is 1.</p></li>
+          <li><h5>Write the pull-up's condition</h5><p>The A–B pair passes when \(\bar A + \bar B\). The \(\bar A\)–\(\bar B\) pair passes when \(A + B\). In series, both must: \((\bar A + \bar B)(A + B)\).</p></li>
+          <li><h5>Write the pull-down's condition</h5><p>The two stacks are in parallel: \(AB + \bar A\bar B\).</p></li>
+          <li><h5>Evaluate each row</h5><p>For each (B, A), check which condition is true. Exactly one should be. Fill in the column.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="tbl"><table>
+            <thead><tr><th>B</th><th>A</th><th>Out</th></tr></thead>
+            <tbody><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></tbody>
+          </table></div>
+          <div class="final">Out = 0, 1, 1, 0<small>Out is 1 exactly when A and B differ, so this is an exclusive OR (XOR) gate: 8 transistors in the gate plus 4 in its two input inverters, 12 in all. In every row exactly one network conducts, as it should.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="part" id="cheat" data-title="Cheat sheet">
+  <div class="part-head">
+    <div class="part-letter">Σ</div>
+    <div class="eyebrow">Everything on one screen</div>
+    <h2>Cheat sheet</h2>
+  </div>
+  <div class="cheat">
+    <div class="card"><span class="eyebrow">Region first</span><div class="eqs">triode: \(V_{DS} \lt V_{GS} - V_T\)</div><div class="eqs">saturation: \(V_{DS} \ge V_{GS} - V_T\)</div></div>
+    <div class="card"><span class="eyebrow">Square law</span><div class="eqs">\(I_D = \tfrac{\beta_n}{2}(V_{GS} - V_T)^2\)</div><div class="eqs">\(V_{GS} = V_T + \sqrt{2I_D/\beta_n}\)</div></div>
+    <div class="card"><span class="eyebrow">Diode connection</span><p>Gate tied to drain: \(V_{GS} = V_{DS}\), always saturation.</p></div>
+    <div class="card"><span class="eyebrow">β from a datasheet</span><div class="eqs">\(\beta_n = \mu_n C_{ox}W/L = 2I_D/(V_{GS} - V_T)^2\)</div></div>
+    <div class="card"><span class="eyebrow">On-resistance</span><div class="eqs">\(R_{DS(on)} \approx 1/[\beta_n(V_{GS} - V_T)]\)</div><p>Small \(V_{DS}\), drop the squared term.</p></div>
+    <div class="card"><span class="eyebrow">Heat</span><div class="eqs">\(T_J = T_A + P\,\theta_{JA}\)</div><div class="eqs">\(I_{D(max)} = P_{max}/V_{DS}\)</div></div>
+    <div class="card"><span class="eyebrow">Op-amp + MOSFET</span><p>\(V_{out}\) = reference, \(I_D = V_{out}/R\), \(V_{Gate} = V_{out} + V_{GS}\).</p></div>
+    <div class="card"><span class="eyebrow">Strong and weak</span><p>n-channel: strong 0, weak 1 (Vdd − \(V_T\)). p-channel: strong 1, weak 0 (\(|V_T|\)).</p></div>
+    <div class="card"><span class="eyebrow">Sizing</span><p>Inverter: n = W, p = 2W. Series of \(k\): × \(k\). Parallel: size each alone.</p></div>
+    <div class="card"><span class="eyebrow">Reading gates</span><p>p on at 0, n on at 1. Series = AND, parallel = OR. Out = NOT(pull-down condition).</p></div>
+  </div>
+  <div class="topic" id="mistakes" data-title="Common mistakes" style="padding-top:8px">
+    <h3>Common mistakes</h3>
+    <ul>
+      <li>Dropping the ½ in the square law. It moves M1 to 4.04 V and M4 to 6.66 V.</li>
+      <li>Forgetting to add \(V_T\) back after solving for the overdrive, in M1 and M4.</li>
+      <li>In M4, giving \(V_{GS}\) as the gate voltage. The source sits at Vout, so the gate is \(V_{out} + V_{GS}\) above ground.</li>
+      <li>In M3, dividing the temperature limit itself by \(\theta_{JA}\). The budget is the <i>rise</i>, \(T_{J(max)} - T_A\).</li>
+      <li>Using the datasheet's 66 A as the part's real limit. With volts across it, heat limits it far sooner.</li>
+      <li>In C3 and C4, making parallel parts smaller because "they share the work". Size each for working alone.</li>
+      <li>Forgetting the 2 from \(\mu_n/\mu_p\) on the p-channel parts.</li>
+      <li>In C5, treating the p-channel parts like n-channel ones. A p-channel part with gate \(\bar A\) is on when A = 1.</li>
+    </ul>
+  </div>
+  <div class="topic" id="key" data-title="Answer key">
+    <h3>Answer key</h3>
+    <details class="reveal"><summary>Reveal every answer on this page</summary>
+      <div class="ans"><div class="tbl"><table>
+        <thead><tr><th>Problem</th><th>Answer</th><th>Exact or note</th></tr></thead>
+        <tbody>
+          <tr><td>M1 · \(V_{in}\)</td><td>4.887 V</td><td>\(2 + 5/\sqrt{3}\) V</td></tr>
+          <tr><td>M2a · \(\beta_n\)</td><td>29.93 A/V²</td><td>4400/147 A/V²</td></tr>
+          <tr><td>M2b · \(R_{DS(on)}\)</td><td>\(1/[\beta_n(V_{GS} - V_T)]\)</td><td>drop \(V_{DS}^2/2\)</td></tr>
+          <tr><td>M2c · \(R_{DS(on)}\)</td><td>15.91 mΩ</td><td>7/440 Ω, at \(V_{GS}\) = 5 V</td></tr>
+          <tr><td>M3a · \(I_D\)</td><td>0.6667 A</td><td>2/3 A</td></tr>
+          <tr><td>M3b · \(I_D\)</td><td>16.67 A</td><td>50/3 A</td></tr>
+          <tr><td>M4 · \(V_{Gate}\)</td><td>6.939 V</td><td>\(V_{GS}\) = 2.439 V</td></tr>
+          <tr><td>C1</td><td>weak, slow 1</td><td>stops at Vdd − \(V_T\)</td></tr>
+          <tr><td>C2</td><td>weak, slow 0</td><td>stops at \(|V_T|\)</td></tr>
+          <tr><td>C3</td><td>n: 3W, p: 2W</td><td>3-input NAND</td></tr>
+          <tr><td>C4</td><td>n: W, p: 6W</td><td>3-input NOR</td></tr>
+          <tr><td>C5</td><td>0, 1, 1, 0</td><td>XOR</td></tr>
+        </tbody>
+      </table></div></div></details>
+  </div>
+  <footer><p>Problems, circuits and part values come from <i>MOSFET HW 3</i> and <i>Digital CMOS HW</i>. A script worked every MOSFET answer exactly with SymPy, confirmed the region before each formula, and checked M2c, M3a and M4 against the homework's hint ranges. It also checked the three gates by switch-level simulation of every input combination. M2c assumes the datasheet's 5 V gate drive, since the problem names none. The demos use practice parts and 2-input gates so they don't show any answers.</p></footer>
+</section>
+</main>
