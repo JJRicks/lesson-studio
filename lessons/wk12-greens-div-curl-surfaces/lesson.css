@@ -1,0 +1,16 @@
+/* Page-specific styles only. Reusable styles belong in engine/css. */
+.read .k,.cursorbox .k{text-transform:none;letter-spacing:.03em}
+#curveCards .card{min-width:0}
+.cvsvg{display:block;width:100%;height:auto;max-height:92px;margin:6px 0 4px}
+.cvsvg path{fill:none;stroke:var(--accent);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.cvsvg circle{fill:var(--ink)}
+.cvsvg.good path{stroke:var(--good)}
+.surfwrap{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:0;align-items:stretch}
+.surfwrap>*{min-width:0}
+.surfside{border-left:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.surfeq{font-size:13px;line-height:1.5;color:var(--ink)}
+.surfeq{overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
+.surfeq .katex{font-size:.9em}
+@media (max-width:720px){.surfwrap{grid-template-columns:minmax(0,1fr)}.surfside{border-left:0;border-top:1px solid var(--line)}}
+.surfpick{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 18px 0}
+.surfpick>span{font-weight:600;font-size:14px}

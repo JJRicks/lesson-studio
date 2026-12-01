@@ -1,0 +1,9 @@
+{
+  "title": "Conservative Fields, Green's Theorem & Surface Integrals",
+  "brand": "Green's, Div, Curl & Surfaces",
+  "libs": [
+    "katex",
+    "stepper3d"
+  ],
+  "output": "/Users/joelr/Documents/BYUI Assignments/Semester 7/Multivariable Week 12/conservative-greens-surface-integrals-lesson.html"
+}

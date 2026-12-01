@@ -307,6 +307,10 @@ Then look at every section of the page itself with `shot.py`, in both themes and
 - **Start animated history full.** A scrolling scope should be seeded with more history than its window, or its first frame is part empty.
 - **Grid and flex children need `min-width:0`,** or a long equation widens the page.
 - **Scratch folders get wiped between sessions.** Everything that matters lives in this repo.
+- **Arrows that point at the camera vanish.** A normal or flux arrow aimed straight at the viewer draws as a dot. Aim the camera about 50 to 70 degrees off the arrows, and keep it on their side of a translucent surface (wk12 `ex34-3` and `ex34-5`).
+- **A long, thin flat region looks like a line edge-on.** wk12's strip in the plane \(z = 5\) only read once the camera looked down on it and its short side was stretched with an unequal `k.scale`.
+- **Level surfaces of a potential** draw best as \(x = g(y, z)\) (or whichever variable solves cleanly), so the sheet stays single-valued and bounded (wk12 `ex31-6`).
+- **If `sheets.py` times out on one example**, a stray headless Chrome is usually holding the profile. `pkill -f lesson-studio/.cache/chrome`, then rerun.
 - **Check a drawing's moving parts in both states.** The wk7 relay cutaway's armature rotated the wrong way, so "released" drew the contacts touching. Only a screenshot showed it.
 - **Monospace fonts lack `½`** and draw something like `%`. Write `LI²/2`.
 - **Uppercase labels and variables don't mix.** `.katex` is exempt from `text-transform`, but plain-text variables aren't: `r` becomes `R` and `ρ` becomes `Ρ`. Use math markup or override the label, as this lesson's `.read .k` does. `.cursorbox .k`, `.eyebrow`, `.panel-head .t`, `th` and `.toc .grp` are uppercased too, which turned `β` into `B`, `π` into `Π`, `Zin` into `ZIN` and `25 mV` into `25 MV`. Wrap the word in `<span class="lc">`, set `text-transform:none`, or reword.

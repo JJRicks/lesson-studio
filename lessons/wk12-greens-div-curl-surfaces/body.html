@@ -1,0 +1,913 @@
+<nav class="toc" id="toc" aria-label="Lesson contents">
+  <ol>
+    <li><a href="#bigpic">The big picture</a></li>
+    <li><a class="grp" href="#l31">Lesson 31 · Conservative fields</a>
+      <ol>
+        <li><a href="#c-curves">Curves and regions</a></li>
+        <li><a href="#c-ftli">The shortcut theorem</a></li>
+        <li><a href="#c-potential">Finding a potential</a></li>
+        <li><a href="#c-test">Testing a field</a></li>
+        <li><a href="#c-use">Using the shortcut</a></li>
+      </ol></li>
+    <li><a class="grp" href="#l32">Lesson 32 · Green's theorem</a>
+      <ol>
+        <li><a href="#g-idea">Edge and inside</a></li>
+        <li><a href="#g-circ">Circulation form</a></li>
+        <li><a href="#g-flux">Flux form</a></li>
+      </ol></li>
+    <li><a class="grp" href="#l33">Lesson 33 · Divergence and curl</a>
+      <ol>
+        <li><a href="#d-div">Divergence</a></li>
+        <li><a href="#d-apps">Zero divergence</a></li>
+        <li><a href="#d-curl">Curl</a></li>
+        <li><a href="#d-props">Curl and conservative fields</a></li>
+      </ol></li>
+    <li><a class="grp" href="#l34">Lesson 34 · Surface integrals</a>
+      <ol>
+        <li><a href="#s-param">Parametric surfaces</a></li>
+        <li><a href="#s-area">Surface area</a></li>
+        <li><a href="#s-scalar">Adding up on a surface</a></li>
+        <li><a href="#s-orient">Orientation</a></li>
+        <li><a href="#s-flux">Flux through a surface</a></li>
+      </ol></li>
+    <li><a class="grp" href="#cheat">Cheat sheet</a>
+      <ol>
+        <li><a href="#cheat">Formulas</a></li>
+        <li><a href="#mistakes">Common mistakes</a></li>
+        <li><a href="#key">Answer key</a></li>
+      </ol></li>
+  </ol>
+</nav>
+
+<main id="main">
+
+<!-- ================= HERO ================= -->
+<section class="hero load" id="top" data-title="Overview">
+  <div class="eyebrow">Math 215 · Lessons 31–34</div>
+  <h1>Conservative Fields, Green's Theorem &amp; <span>Surface Integrals</span></h1>
+  <p class="lede">This week has one big idea: what happens on the edge of a region tells you what happens inside it. You'll see it four ways. Conservative fields let you skip a whole line integral and use only its two endpoints. Green's theorem trades a loop integral for a double integral over the region inside. Divergence and curl measure the spreading and spinning that Green's theorem adds up. Surface integrals then carry the same tools onto curved surfaces in 3D. Every worked example has a 3D walkthrough, and every answer stays hidden until you click.</p>
+  <div class="chips"><span class="chip">Lesson 31 · Conservative fields</span><span class="chip">Lesson 32 · Green's theorem</span><span class="chip">Lesson 33 · Divergence &amp; curl</span><span class="chip">Lesson 34 · Surface integrals</span></div>
+  <div class="panel">
+    <div class="panel-head"><span class="t">The edge knows what's inside · live</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <div class="seg" role="group" aria-label="Which field" id="heroSeg"><button aria-pressed="true" data-k="whirl">Whirlpool</button><button aria-pressed="false" data-k="fount">Fountain</button><button aria-pressed="false" data-k="hill">Hill</button><button aria-pressed="false" data-k="river">River</button></div>
+        <button class="btn ghost" id="heroPlay" type="button" aria-pressed="true">Pause</button>
+      </div></div>
+    <canvas id="heroCv" class="p2" style="height:420px" aria-label="A vector field drawn as arrows with drifting specks of fluid. A circular loop you can drag sits in the field, and the inside of the loop is shaded by how much the fluid spins or spreads at each point."></canvas>
+    <div class="ctlgrid">
+      <div class="sl"><label for="heroR"><span>Loop radius</span> <b id="heroROut"></b></label><input type="range" id="heroR" min="0.4" max="2.2" step="0.05" value="1.3"></div>
+      <div class="sl"><label>Shade the inside by</label><div class="seg" role="group" aria-label="Shade the inside by" id="heroShade"><button aria-pressed="true" data-k="curl">Spin (curl)</button><button aria-pressed="false" data-k="div">Spread (divergence)</button></div></div>
+    </div>
+    <div class="reads" id="heroReads">
+      <div class="read"><div class="k">Push along the edge<br>\(\oint\mathbf F\cdot d\mathbf r\)</div><div class="v" id="hCirc">–</div></div>
+      <div class="read"><div class="k">Spin added up inside<br>\(\iint(Q_x-P_y)\,dA\)</div><div class="v" id="hCurl">–</div></div>
+      <div class="read"><div class="k">Flow out the edge<br>\(\oint\mathbf F\cdot\mathbf N\,ds\)</div><div class="v" id="hFlux">–</div></div>
+      <div class="read"><div class="k">Spread added up inside<br>\(\iint(P_x+Q_y)\,dA\)</div><div class="v" id="hDiv">–</div></div>
+    </div>
+    <p class="note">Drag the loop anywhere and change its size. The top pair of numbers is computed two different ways. The left one walks around the edge only and adds up how hard the fluid pushes along it. The right one never touches the edge. It adds up the spin at every point inside. They always agree. The bottom pair does the same for fluid crossing the edge. That's Green's theorem (Lesson 32), and the spin and spread it adds up are curl and divergence (Lesson 33). Inside the loop, green shading means positive and red means negative. Try the Hill. Its spin is zero everywhere, so the fluid's push around any loop adds to zero. That makes it a conservative field (Lesson 31).</p>
+  </div>
+</section>
+
+<!-- ================= BIG PICTURE ================= -->
+<section class="topic" id="bigpic" data-title="The big picture" aria-labelledby="big-h">
+  <span class="eyebrow">Before anything else</span>
+  <h3 id="big-h">The big picture: the edge knows what's inside</h3>
+  <p>You already know one version of this week's idea. The Fundamental Theorem of Calculus says \(\int_a^b F'(x)\,dx = F(b) - F(a)\). To add up \(F'\) over a whole interval, you only need \(F\) at the interval's two ends. Those two ends are the interval's <b>boundary</b>. A whole integral collapses down to the boundary.</p>
+  <p>Why do we care? Because it turns hard work into easy work. Problems that need four separate line integrals become one double integral. A line integral along a messy curve becomes two numbers subtracted. Physics depends on it too. Gravity's work on a falling rock depends only on where the rock started and stopped. The total fluid leaking out of a region equals the total of all the faucets inside it. This week builds the tools that say those things exactly.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Theorem</th><th>Add up over</th><th>Only need the boundary</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td>Fundamental theorem of calculus</td><td>\(\int_a^b F'(x)\,dx\)</td><td>\(F(b)-F(a)\), two endpoints</td><td>Calc 1</td></tr>
+      <tr><td>Fundamental theorem for line integrals</td><td>\(\int_C \nabla f\cdot d\mathbf r\) along a curve</td><td>\(f(\text{end}) - f(\text{start})\)</td><td>31</td></tr>
+      <tr><td>Green's theorem</td><td>\(\iint_D (Q_x - P_y)\,dA\) over a region</td><td>\(\oint_C \mathbf F\cdot d\mathbf r\) around its edge</td><td>32</td></tr>
+      <tr><td>Stokes' and the divergence theorem</td><td>a surface or a solid in 3D</td><td>its edge curve or its outer skin</td><td>next week</td></tr>
+    </tbody></table></div>
+  <div class="grid2">
+    <a class="card" href="#l31" style="text-decoration:none;color:inherit"><span class="eyebrow">Lesson 31</span><h4>Conservative fields</h4><p>Some fields are the gradient of a function \(f\). Then a line integral is just \(f(\text{end}) - f(\text{start})\). You'll learn to test a field and find its \(f\).</p></a>
+    <a class="card" href="#l32" style="text-decoration:none;color:inherit"><span class="eyebrow">Lesson 32</span><h4>Green's theorem</h4><p>A line integral around a closed loop equals a double integral over the region inside. One version for push along the edge, one for flow across it.</p></a>
+    <a class="card" href="#l33" style="text-decoration:none;color:inherit"><span class="eyebrow">Lesson 33</span><h4>Divergence and curl</h4><p>The two things Green's theorem adds up inside: how much a field spreads out at a point, and how much it spins there.</p></a>
+    <a class="card" href="#l34" style="text-decoration:none;color:inherit"><span class="eyebrow">Lesson 34</span><h4>Surface integrals</h4><p>Describe a curved surface with two parameters, then add things up over it: area, mass, and fluid flowing through it. Next week's 3D theorems are built on these.</p></a>
+  </div>
+  <p class="key">Every theorem this week says the same thing: adding up a derivative over the inside equals reading the right quantity around the edge.</p>
+</section>
+
+<!-- ================= LESSON 31 ================= -->
+<section class="part" id="l31" data-title="Lesson 31 · Conservative fields">
+  <div class="part-head">
+    <div class="part-letter">31</div>
+    <div class="eyebrow">Lesson 31 · only the endpoints matter</div>
+    <h2>Conservative vector fields</h2>
+  </div>
+  <div class="big"><span class="eyebrow">The big idea</span><p>If a field is the gradient of some function \(f\), its line integral along any path is \(f(\text{end}) - f(\text{start})\). You never parameterize the path. This lesson shows how to tell whether such an \(f\) exists, and how to build it when it does.</p></div>
+
+  <div class="topic" id="c-curves" data-title="Curves and regions">
+    <span class="eyebrow">Topic 1 · the vocabulary the theorems need</span>
+    <h3>Curves and regions</h3>
+    <p>Every theorem this week comes with fine print about the shape of the curve or region. The fine print matters, because the theorems really do fail without it. Here are the four words.</p>
+    <p>A <b>closed</b> curve ends where it starts, like a running track. A <b>simple</b> curve never crosses itself. A curve can be both, one, or neither. A circle is a <b>simple closed curve</b>. A figure eight is closed but not simple, because it crosses itself in the middle.</p>
+    <div class="grid2" id="curveCards">
+      <div class="card"><span class="eyebrow">Simple, not closed</span><svg viewBox="0 0 160 80" class="cvsvg" role="img" aria-label="An S-shaped curve with two different ends"><path d="M15 62 C 45 5, 75 75, 100 30 S 140 20, 148 18" /><circle cx="15" cy="62" r="4"/><circle cx="148" cy="18" r="4"/></svg><p>Two separate ends, no crossings.</p></div>
+      <div class="card"><span class="eyebrow">Simple and closed</span><svg viewBox="0 0 160 80" class="cvsvg good" role="img" aria-label="A smooth oval loop"><path d="M80 10 C 140 8, 150 70, 90 70 C 30 72, 18 12, 80 10 Z" /></svg><p>Ends where it starts and never crosses. Green's theorem needs this kind.</p></div>
+      <div class="card"><span class="eyebrow">Closed, not simple</span><svg viewBox="0 0 160 80" class="cvsvg" role="img" aria-label="A figure-eight loop that crosses itself in the middle"><path d="M80 40 C 110 5, 150 15, 145 40 C 150 65, 110 75, 80 40 C 50 5, 10 15, 15 40 C 10 65, 50 75, 80 40 Z" /></svg><p>A figure eight crosses itself in the middle.</p></div>
+      <div class="card"><span class="eyebrow">Neither</span><svg viewBox="0 0 160 80" class="cvsvg" role="img" aria-label="A curve with two ends that loops over itself once"><path d="M12 65 C 60 65, 110 5, 80 12 C 50 20, 70 68, 105 55 S 140 30, 150 30" /><circle cx="12" cy="65" r="4"/><circle cx="150" cy="30" r="4"/></svg><p>Two ends, and it crosses itself.</p></div>
+    </div>
+    <p>Now regions. A region is <b>connected</b> if you can walk from any point in it to any other without leaving it. In other words, it's one piece. A region is <b>simply connected</b> if it's connected and has <b>no holes</b>. The formal test is this: any simple closed loop drawn inside it can be shrunk down to a single point without leaving the region. A loop drawn around a hole gets stuck on the hole.</p>
+    <div class="analogy"><span class="eyebrow">Analogy · a rubber band on a table</span><p>Put a rubber band on a table and pull it tight. On a plain table it shrinks to a point. Now drill a hole through the table and loop the band around the hole. It can't shrink past the hole without leaving the table. A table with a hole is connected but not simply connected.</p></div>
+    <p>Why do we care? A hole can hide something, and the fine print is there to catch it. The classic case is the <b>vortex</b> \(\mathbf F = \left\langle \frac{-y}{x^2+y^2},\ \frac{x}{x^2+y^2}\right\rangle\), which is undefined at the origin. It passes the cross-partial test from last week at every point where it's defined. Yet its circulation around any loop that circles the origin is \(2\pi\), where a conservative field would give \(0\). The trouble is all at the hole. Try it below.</p>
+    <div class="panel" id="regPanel">
+      <div class="panel-head"><span class="t">Shrink the loop</span><span class="status" id="regStatus"></span></div>
+      <canvas id="regCv" class="p2" style="height:340px" aria-label="A shaded region with a loop drawn inside it. A slider shrinks the loop. On the ring-shaped region, the loop gets caught on the hole."></canvas>
+      <div class="ctlgrid">
+        <div class="sl"><label>Region</label><div class="seg" role="group" aria-label="Region" id="regSeg"><button aria-pressed="true" data-k="disk">Disk</button><button aria-pressed="false" data-k="ring">Ring (has a hole)</button><button aria-pressed="false" data-k="two">Two pieces</button></div></div>
+        <div class="sl"><label for="regS"><span>Shrink the loop</span> <b id="regSOut"></b></label><input type="range" id="regS" min="0" max="1" step="0.01" value="0"></div>
+      </div>
+      <div class="cursorbox" id="regReads"></div>
+      <p class="note">Slide to shrink the loop toward its center. On the disk it closes down to a point, so the disk is simply connected. On the ring it hits the hole and turns red. The ring also carries the vortex field. The vortex has zero spin at every point of the ring, yet the loop around the hole picks up \(2\pi\). On two pieces, the dashed path between the two points has to leave the region, so the region isn't connected at all.</p>
+    </div>
+  </div>
+
+  <div class="topic" id="c-ftli" data-title="The shortcut theorem">
+    <span class="eyebrow">Topic 2 · the fundamental theorem for line integrals</span>
+    <h3>The fundamental theorem for line integrals</h3>
+    <p>Last week, a field was <b>conservative</b> if it's the gradient of some function, \(\mathbf F = \nabla f\). That \(f\) is called a <b>potential function</b>. Think of \(f\) as a landscape and \(\mathbf F\) as the arrows pointing uphill on it.</p>
+    <p>Here's the payoff. The work done along a curve is a line integral, \(\int_C \mathbf F\cdot d\mathbf r\). Normally you parameterize the curve, take a dot product, and integrate. For a gradient field you skip all of that. You only need \(f\) at the two ends.</p>
+    <div class="thm"><span class="eyebrow">Fundamental theorem for line integrals</span>
+      <p>If \(C\) is a piecewise smooth curve from \(\mathbf r(a)\) to \(\mathbf r(b)\), and \(f\) has continuous first partial derivatives on \(C\), then</p>
+      \[\int_C \nabla f\cdot d\mathbf r = f\big(\mathbf r(b)\big) - f\big(\mathbf r(a)\big)\]
+    </div>
+    <p>Why is it true? Along the curve, \(\nabla f\cdot\mathbf r'(t)\) is exactly the chain-rule derivative \(\frac{d}{dt} f(\mathbf r(t))\). So the line integral is the integral of a derivative, and the ordinary fundamental theorem finishes the job.</p>
+    <div class="analogy"><span class="eyebrow">Analogy · climbing a mountain</span><p>Two hikers start at the same trailhead and end at the same summit. One takes the switchbacks and the other scrambles straight up. They both gained exactly the same height. The total climb depends only on the altitude at the start and the end. Here \(f\) is the altitude, and the line integral is the total climb.</p></div>
+    <p>Two consequences follow right away.</p>
+    <ul>
+      <li><b>Closed loops give zero.</b> If the curve ends where it starts, \(f(\text{end}) - f(\text{start}) = 0\). A conservative field does no net work around any closed loop. That's where the name comes from. Energy is conserved: whatever the field gives you on the way out, it takes back on the way home.</li>
+      <li><b>Path independence.</b> Any two paths with the same start and end give the same answer. The field is <b>independent of path</b>.</li>
+    </ul>
+    <p>The reverse also holds. If a continuous field is independent of path on an open, connected region, then it's conservative. So "conservative", "path independent" and "zero around every loop" all mean the same thing on a nice region.</p>
+    <p class="key">A gradient field's line integral is \(f(\text{end}) - f(\text{start})\). The path doesn't matter, and every closed loop gives \(0\).</p>
+    <div class="panel" id="pathPanel">
+      <div class="panel-head"><span class="t">Three paths, one answer?</span><span class="status" id="pathStatus"></span></div>
+      <canvas id="pathCv" class="p2" style="height:360px" aria-label="A shaded map with field arrows and two draggable points A and B joined by three different paths. Readouts give the work along each path."></canvas>
+      <div class="ctlgrid">
+        <div class="sl"><label>Field</label><div class="seg" role="group" aria-label="Field" id="pathSeg"><button aria-pressed="true" data-k="hill">Gradient of a hill</button><button aria-pressed="false" data-k="swirl">Swirl (no potential)</button></div></div>
+      </div>
+      <div class="cursorbox" id="pathReads"></div>
+      <p class="note">Drag the points \(A\) and \(B\). Three beads ride three paths from \(A\) to \(B\) and add up the work as they go. For the gradient field, the shading is the hill \(f\), and all three totals land on the same number, \(f(B) - f(A)\). Switch to the swirl. Now the totals disagree, so no potential can exist.</p>
+    </div>
+
+    <article class="prob" id="ex31-1">
+      <div class="prob-head"><span class="pnum">Example 1</span><span class="eyebrow">Fundamental theorem with a given potential</span><span class="pts">notes p. 5</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Evaluate \(\int_C \mathbf F\cdot d\mathbf r\)</b>, where \(\mathbf F = \left\langle 2x\ln y,\ \frac{x^2}{y} + z^2,\ 2yz\right\rangle\) and \(C\) is \(\mathbf r(t) = \langle t^2, t, t\rangle\) for \(1 \le t \le e\). Use the potential function \(f(x,y,z) = x^2\ln y + yz^2\).</p>
+        <ol class="steps">
+          <li><h5>Check the potential</h5><p>Take the gradient of \(f\) and compare with \(\mathbf F\):</p><div class="mbox">\[\nabla f = \left\langle 2x\ln y,\ \frac{x^2}{y} + z^2,\ 2yz\right\rangle = \mathbf F\]</div><p>It matches, so the theorem applies.</p></li>
+          <li><h5>Find the endpoints</h5><div class="mbox">\[\mathbf r(1) = (1, 1, 1) \qquad \mathbf r(e) = (e^2, e, e)\]</div></li>
+          <li><h5>Evaluate \(f\) at each end</h5><div class="mbox">\[f(1,1,1) = 1\cdot\ln 1 + 1\cdot 1 = 1\]</div><div class="mbox">\[f(e^2, e, e) = e^4\ln e + e\cdot e^2 = e^4 + e^3\]</div></li>
+          <li><h5>Subtract</h5><div class="mbox">\[\int_C \mathbf F\cdot d\mathbf r = f(e^2,e,e) - f(1,1,1)\]</div><p>Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(e^4 + e^3 - 1 \approx 73.68\)<small>Doing the full line integral with \(\mathbf r'(t)\) gives the same number.</small></div>
+          <p>The work is positive: the curve climbs uphill on \(f\) the whole way.</p>
+        </div></details>
+      </div>
+    </article>
+  </div>
+
+  <div class="topic" id="c-potential" data-title="Finding a potential">
+    <span class="eyebrow">Topic 3 · undoing a gradient</span>
+    <h3>Finding a potential function</h3>
+    <p>A potential function is the "antiderivative" of a vector field. Finding one means undoing a gradient: you know all the partial derivatives of \(f\) and want \(f\) back.</p>
+    <p>Why do we care? The shortcut theorem only works once you have \(f\). In physics \(f\) is something real. For gravity it's the negative of potential energy, and for an electric field it's the negative of voltage. Engineers measure voltage differences instead of computing work along every wire for exactly this reason.</p>
+    <p>The catch is that each partial derivative only tells part of the story. Integrating \(P = f_x\) with respect to \(x\) recovers every piece of \(f\) that has an \(x\) in it. Any piece with no \(x\) vanished when you took \(f_x\), so it comes back as an unknown "constant" \(h(y)\). The next partial pins that piece down.</p>
+    <div class="thm"><span class="eyebrow">Finding a 2D potential for \(\mathbf F = \langle P, Q\rangle\)</span>
+      <ol>
+        <li>Integrate \(P\) with respect to \(x\): \(f = g(x,y) + h(y)\), with \(h\) unknown.</li>
+        <li>Differentiate that with respect to \(y\): \(f_y = g_y(x,y) + h'(y)\).</li>
+        <li>Set it equal to \(Q\) and solve for \(h'(y)\). Every \(x\) should cancel.</li>
+        <li>Integrate \(h'(y)\) to get \(h(y)\).</li>
+        <li>Then \(f = g(x,y) + h(y) + C\). Pick \(C = 0\).</li>
+      </ol>
+    </div>
+    <p>In 3D, the unknown after the first step is \(g(y,z)\), a function of both other variables. Match \(Q\) to pin down its \(y\) part, leaving an \(h(z)\). Then match \(R\) to find \(h(z)\).</p>
+    <div class="warn"><span class="eyebrow">Watch out</span><p>If an \(x\) survives in your \(h'(y)\), stop. Either you made an algebra slip, or the field isn't conservative and no potential exists.</p></div>
+
+    <article class="prob" id="ex31-2">
+      <div class="prob-head"><span class="pnum">Example 2</span><span class="eyebrow">Potential in 2D</span><span class="pts">notes p. 7</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find a potential function</b> for \(\mathbf F(x,y) = \langle 2xy^3,\ 3x^2y^2 + \cos y\rangle\).</p>
+        <ol class="steps">
+          <li><h5>Integrate \(P\) in \(x\)</h5><div class="mbox">\[f = \int 2xy^3\,dx = x^2y^3 + h(y)\]</div></li>
+          <li><h5>Differentiate in \(y\)</h5><div class="mbox">\[f_y = 3x^2y^2 + h'(y)\]</div></li>
+          <li><h5>Match \(Q\)</h5><div class="mbox">\[3x^2y^2 + h'(y) = 3x^2y^2 + \cos y \quad\Rightarrow\quad h'(y) = \cos y\]</div><p>The \(x\) terms cancel, as they should.</p></li>
+          <li><h5>Integrate \(h'\) and assemble</h5><p>Integrate \(h'(y)\) with the constant \(C = 0\), and add the result to \(x^2y^3\).</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(f(x,y) = x^2y^3 + \sin y\)<small>Check: \(f_x = 2xy^3\) and \(f_y = 3x^2y^2 + \cos y\).</small></div>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="ex31-3">
+      <div class="prob-head"><span class="pnum">Example 3</span><span class="eyebrow">Potential in 3D</span><span class="pts">notes p. 8</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find a potential function</b> for \(\mathbf F(x,y,z) = \langle 2xy,\ x^2 + 2yz^3,\ 3y^2z^2 + 2z\rangle\).</p>
+        <ol class="steps">
+          <li><h5>Integrate \(P\) in \(x\)</h5><div class="mbox">\[f = \int 2xy\,dx = x^2y + g(y,z)\]</div></li>
+          <li><h5>Match \(Q\)</h5><div class="mbox">\[f_y = x^2 + g_y = x^2 + 2yz^3 \quad\Rightarrow\quad g_y = 2yz^3\]</div><div class="mbox">\[g = y^2z^3 + h(z)\]</div></li>
+          <li><h5>Match \(R\)</h5><div class="mbox">\[f_z = 3y^2z^2 + h'(z) = 3y^2z^2 + 2z \quad\Rightarrow\quad h'(z) = 2z\]</div></li>
+          <li><h5>Integrate \(h'\) and assemble</h5><p>Integrate \(h'(z)\) with \(C = 0\), and put all three pieces together.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(f(x,y,z) = x^2y + y^2z^3 + z^2\)<small>Check all three partials against \(P\), \(Q\) and \(R\).</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+
+  <div class="topic" id="c-test" data-title="Testing a field">
+    <span class="eyebrow">Topic 4 · does a potential exist?</span>
+    <h3>Testing a field</h3>
+    <p>Most fields aren't conservative. Before you spend effort hunting for \(f\), you want a quick test that says whether it exists.</p>
+    <p>The test comes from a fact about second derivatives. If \(\mathbf F = \nabla f\), then \(P = f_x\) and \(Q = f_y\). So \(P_y = f_{xy}\) and \(Q_x = f_{yx}\). Mixed partials are equal (Clairaut's theorem), so \(P_y = Q_x\). Last week you used this to rule fields out. This week adds the other direction: on the right kind of region, matching partials guarantee a potential.</p>
+    <div class="thm"><span class="eyebrow">Cross-partial test</span>
+      <p>Let \(\mathbf F = \langle P, Q, R\rangle\) be defined on an <b>open, simply connected</b> region. If</p>
+      \[P_y = Q_x,\qquad P_z = R_x,\qquad Q_z = R_y\]
+      <p>throughout the region, then \(\mathbf F\) is conservative. In 2D only \(P_y = Q_x\) is needed.</p>
+    </div>
+    <p>Why the fine print? The vortex from Topic 1 has \(P_y = Q_x\) everywhere it's defined. But its domain has a hole at the origin, so the test doesn't apply, and in fact the vortex isn't conservative. Polynomial fields are defined on all of \(\mathbb R^2\) or \(\mathbb R^3\), which have no holes, so the test always applies to them.</p>
+    <p class="key">If any pair of cross partials differs, the field is not conservative. If all pairs match on a region with no holes, it is.</p>
+
+    <article class="prob" id="ex31-4">
+      <div class="prob-head"><span class="pnum">Example 4</span><span class="eyebrow">Test a 2D field</span><span class="pts">notes p. 9</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Is \(\mathbf F(x,y) = \left\langle -\frac{17x^7y^9}{9},\ -\frac{5x^8y^8}{2}\right\rangle\) conservative</b> on \(\mathbb R^2\)?</p>
+        <ol class="steps">
+          <li><h5>Name the parts</h5><p>\(P = -\frac{17}{9}x^7y^9\) and \(Q = -\frac52x^8y^8\). Both are polynomials, so the domain is all of \(\mathbb R^2\), which is open and simply connected.</p></li>
+          <li><h5>Find \(P_y\)</h5><div class="mbox">\[P_y = -\frac{17}{9}\cdot 9x^7y^8 = -17x^7y^8\]</div></li>
+          <li><h5>Find \(Q_x\)</h5><div class="mbox">\[Q_x = -\frac52\cdot 8x^7y^8 = -20x^7y^8\]</div><p>Compare the two.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">Not conservative<small>\(P_y = -17x^7y^8\) and \(Q_x = -20x^7y^8\) differ.</small></div>
+          <p>Their difference \(Q_x - P_y = -3x^7y^8\) isn't zero, so a tiny paddle wheel would spin in this field. Lesson 33 calls that number the curl.</p>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="ex31-5">
+      <div class="prob-head"><span class="pnum">Example 5</span><span class="eyebrow">Test a 3D field</span><span class="pts">notes p. 10</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Is \(\mathbf F(x,y,z) = \langle -6y^3z^5,\ -18xy^2z^5,\ -30xy^3z^4\rangle\) conservative</b> on \(\mathbb R^3\)?</p>
+        <ol class="steps">
+          <li><h5>Compare \(P_y\) and \(Q_x\)</h5><div class="mbox">\[P_y = -18y^2z^5 \qquad Q_x = -18y^2z^5\]</div></li>
+          <li><h5>Compare \(P_z\) and \(R_x\)</h5><div class="mbox">\[P_z = -30y^3z^4 \qquad R_x = -30y^3z^4\]</div></li>
+          <li><h5>Compare \(Q_z\) and \(R_y\)</h5><div class="mbox">\[Q_z = -90xy^2z^4 \qquad R_y = -90xy^2z^4\]</div><p>Decide, remembering what kind of region \(\mathbb R^3\) is.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">Conservative<small>All three pairs match, and \(\mathbb R^3\) is open and simply connected.</small></div>
+          <p>The method from Topic 3 finds the potential \(f = -6xy^3z^5\).</p>
+        </div></details>
+      </div>
+    </article>
+  </div>
+
+  <div class="topic" id="c-use" data-title="Using the shortcut">
+    <span class="eyebrow">Topic 5 · putting it together</span>
+    <h3>Using the shortcut on a path you don't know</h3>
+    <p>Here's where the theorem earns its keep. Sometimes a problem gives only the start and end of a path, with no formula for the path itself. An ordinary line integral is impossible then. For a conservative field it doesn't matter, because only the endpoints count.</p>
+    <p>The recipe has two steps: find \(f\), then subtract its values at the ends.</p>
+
+    <article class="prob" id="ex31-6">
+      <div class="prob-head"><span class="pnum">Example 6</span><span class="eyebrow">Only the endpoints are given</span><span class="pts">notes p. 11</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Calculate \(\int_C \mathbf F\cdot d\mathbf r\)</b> for the conservative field \(\mathbf F = \left\langle \frac{6xy}{z},\ \frac{3x^2}{z},\ -\frac{3x^2y}{z^2}\right\rangle\), where \(C\) is a path from \((-2,-2,1)\) to \((1,-2,2)\).</p>
+        <ol class="steps">
+          <li><h5>Integrate \(P\) in \(x\)</h5><div class="mbox">\[f = \int \frac{6xy}{z}\,dx = \frac{3x^2y}{z} + g(y,z)\]</div></li>
+          <li><h5>Check \(Q\) and \(R\)</h5><p>\(f_y = \frac{3x^2}{z} + g_y\) already equals \(Q\), so \(g_y = 0\). Likewise \(f_z = -\frac{3x^2y}{z^2} + g_z\) equals \(R\), so \(g_z = 0\). Take \(g = 0\):</p><div class="mbox">\[f(x,y,z) = \frac{3x^2y}{z}\]</div><p>The field blows up at \(z = 0\), so the path has to stay above the \(xy\)-plane. Both endpoints have \(z \gt 0\), and the half-space \(z \gt 0\) has no holes.</p></li>
+          <li><h5>Value at the start</h5><div class="mbox">\[f(-2,-2,1) = \frac{3(4)(-2)}{1} = -24\]</div></li>
+          <li><h5>Value at the end, then subtract</h5><div class="mbox">\[f(1,-2,2) = \frac{3(1)(-2)}{2} = -3\]</div><p>Subtract the start value from the end value. Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\int_C \mathbf F\cdot d\mathbf r = 21\)<small>\(-3 - (-24)\).</small></div>
+          <p>Any path from the first point to the second gives 21, as long as it stays in \(z \gt 0\).</p>
+        </div></details>
+      </div>
+    </article>
+    <details class="quick"><summary><span>Quick check (notes Practice 3): \(\mathbf F = \langle 8xy,\ 4x^2\rangle\) from \((0,0)\) to \((1,1)\).</span></summary><div><p>\(f = 4x^2y\), so the integral is \(f(1,1) - f(0,0) = 4\), matching the notes.</p></div></details>
+  </div>
+</section>
+
+<!-- ================= LESSON 32 ================= -->
+<section class="part" id="l32" data-title="Lesson 32 · Green's theorem">
+  <div class="part-head">
+    <div class="part-letter">32</div>
+    <div class="eyebrow">Lesson 32 · a loop for a region</div>
+    <h2>Green's theorem</h2>
+  </div>
+  <div class="big"><span class="eyebrow">The big idea</span><p>A line integral around a closed loop equals a double integral over the region inside it. You can swap a hard loop integral (four sides, four parameterizations) for one double integral, or the reverse. There are two versions: one for the push along the edge (circulation) and one for the flow across it (flux).</p></div>
+
+  <div class="topic" id="g-idea" data-title="Edge and inside">
+    <span class="eyebrow">Topic 1 · why a loop can know its inside</span>
+    <h3>Edge and inside</h3>
+    <p>Green's theorem connects a <b>closed loop</b> \(C\) in the plane with the <b>region</b> \(D\) it encloses. The loop is the region's boundary. The theorem says a line integral around \(C\) equals a double integral over \(D\).</p>
+    <p>Why do we care? It works in both directions. A loop made of four line segments needs four parameterizations and four integrals. The same answer comes from one double integral over a rectangle. Going the other way, a double integral you can't do can sometimes be read off the boundary. The same idea, in 3D, gives next week's Stokes' and divergence theorems.</p>
+    <p>Here's why it works. Chop the region into many tiny squares, and walk counterclockwise around each one. Every inside edge is shared by two squares, and the two walks cross it in opposite directions. So those contributions cancel exactly. Only the outer edges survive, and together they form the big loop. Meanwhile, the walk around one tiny square measures the spin at that spot times the square's area. Add every square, and the spin adds up to a double integral.</p>
+    <div class="analogy"><span class="eyebrow">Analogy · a room full of spinning gears</span><p>Picture a tray packed with tiny gears, all turning counterclockwise. Where two gears touch, their teeth move in opposite directions and cancel. Only the teeth on the tray's outer rim are left moving freely, and they all move around the rim together. The rim's motion is the total of every gear's spin.</p></div>
+    <div class="panel" id="tilePanel">
+      <div class="panel-head"><span class="t">Cut the region into tiny loops</span><span class="status" id="tileStatus"></span></div>
+      <canvas id="tileCv" class="p2" style="height:340px" aria-label="A rectangle cut into a grid of cells over a vector field. Each cell is shaded by the circulation around it, and the inside edges are drawn faint where neighbouring loops cancel."></canvas>
+      <div class="ctlgrid">
+        <div class="sl"><label for="tileN"><span>Cells across</span> <b id="tileNOut"></b></label><input type="range" id="tileN" min="1" max="14" step="1" value="3"></div>
+      </div>
+      <div class="cursorbox" id="tileReads"></div>
+      <p class="note">Each cell is shaded by the circulation around its own little loop. Green is counterclockwise and red is clockwise. Add up every little loop and you always get exactly the big loop's circulation, for any number of cells, because the shared inside edges cancel in pairs. Each little loop is close to (spin at its center) × (its area). Make the cells finer, and that sum settles onto the double integral of the spin.</p>
+    </div>
+  </div>
+
+  <div class="topic" id="g-circ" data-title="Circulation form">
+    <span class="eyebrow">Topic 2 · push along the edge</span>
+    <h3>The circulation form</h3>
+    <p>The circulation of \(\mathbf F = \langle P, Q\rangle\) around a loop is \(\oint_C \mathbf F\cdot d\mathbf r = \oint_C P\,dx + Q\,dy\). For a fluid, it measures how strongly the flow pushes you around the loop. The spin density inside is \(Q_x - P_y\), the same combination from the cross-partial test.</p>
+    <div class="thm"><span class="eyebrow">Green's theorem, circulation form</span>
+      <p>Let \(D\) be an open, simply connected region whose boundary \(C\) is a piecewise smooth, simple closed curve traversed <b>counterclockwise</b>. If \(P\) and \(Q\) have continuous partial derivatives on \(D\), then</p>
+      \[\oint_C \mathbf F\cdot d\mathbf r = \oint_C P\,dx + Q\,dy = \iint_D \left(Q_x - P_y\right) dA\]
+    </div>
+    <p><b>Counterclockwise</b> is the positive direction: walking along \(C\), the region stays on your left. If a problem goes clockwise, compute the double integral and flip its sign. Green's theorem is only for 2D fields. For a 3D field it doesn't apply.</p>
+    <p>One more consequence ties back to Lesson 31. If \(Q_x = P_y\) everywhere inside, the double integral is zero. So the circulation is zero around every loop, which is exactly what conservative means.</p>
+    <p class="key">Circulation around a counterclockwise loop = \(\iint_D (Q_x - P_y)\,dA\). Clockwise flips the sign.</p>
+
+    <article class="prob" id="ex32-1">
+      <div class="prob-head"><span class="pnum">Example 1</span><span class="eyebrow">Four sides become one integral</span><span class="pts">notes p. 4</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Calculate \(\oint_C x^2y\,dx + (y-3)\,dy\)</b>, where \(C\) is the rectangle with vertices \((1,1)\), \((4,1)\), \((4,5)\) and \((1,5)\), oriented counterclockwise.</p>
+        <ol class="steps">
+          <li><h5>Name \(P\) and \(Q\)</h5><p>\(P = x^2y\) multiplies \(dx\), and \(Q = y - 3\) multiplies \(dy\). The loop is counterclockwise, so Green's theorem applies as written.</p></li>
+          <li><h5>Spin density</h5><div class="mbox">\[Q_x - P_y = 0 - x^2 = -x^2\]</div></li>
+          <li><h5>Set up the double integral</h5><p>The region is \(1 \le x \le 4\), \(1 \le y \le 5\):</p><div class="mbox">\[\oint_C = \int_1^4\!\!\int_1^5 -x^2\,dy\,dx\]</div></li>
+          <li><h5>Integrate</h5><p>The inner integral is \(-x^2\cdot(5-1) = -4x^2\), leaving</p><div class="mbox">\[\int_1^4 -4x^2\,dx\]</div><p>Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\oint_C = -84\)<small>\(-\tfrac43(64 - 1)\).</small></div>
+          <p>Doing it the long way takes four line integrals, one per side. The two side edges give \(0\) each, and the top and bottom give \(-105\) and \(+21\).</p>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="ex32-2">
+      <div class="prob-head"><span class="pnum">Example 2</span><span class="eyebrow">A clockwise circle</span><span class="pts">notes p. 4</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Calculate \(\oint_C (5x - 5y - 9)\,dx + (-2x - y^2 + y - 1)\,dy\)</b>, where \(C\) is the circle \(x^2 + y^2 = 1\) oriented clockwise.</p>
+        <ol class="steps">
+          <li><h5>Name \(P\) and \(Q\), and note the direction</h5><p>\(P = 5x - 5y - 9\) and \(Q = -2x - y^2 + y - 1\). The loop runs clockwise, which is backwards for Green's theorem.</p></li>
+          <li><h5>Spin density</h5><div class="mbox">\[Q_x - P_y = -2 - (-5) = 3\]</div><p>It's the same at every point.</p></li>
+          <li><h5>Counterclockwise value</h5><p>A constant integrand gives constant × area. The unit disk has area \(\pi\):</p><div class="mbox">\[\iint_D 3\,dA = 3\pi\]</div></li>
+          <li><h5>Fix the direction</h5><p>Going clockwise reverses every \(d\mathbf r\), which flips the sign. Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\oint_C = -3\pi \approx -9.42\)<small>Counterclockwise would be \(3\pi\).</small></div>
+          <p>The field spins counterclockwise everywhere, and the loop walks against it.</p>
+        </div></details>
+      </div>
+    </article>
+    <details class="quick"><summary><span>Quick check (notes Practice 1): \(\oint (\sqrt{-3x^3} + 9)\,dx + (-8xy)\,dy\) around the triangle \((0,0)\), \((1,0)\), \((1,3)\).</span></summary><div><p>Read the first term as a function of \(x\) only, so \(P_y = 0\). Then \(Q_x - P_y = -8y\), and \(\int_0^1\!\int_0^{3x} -8y\,dy\,dx = \int_0^1 -36x^2\,dx = -12\), matching the notes. The square root never mattered.</p></div></details>
+  </div>
+
+  <div class="topic" id="g-flux" data-title="Flux form">
+    <span class="eyebrow">Topic 3 · flow across the edge</span>
+    <h3>The flux form</h3>
+    <p>Flux measures how much fluid crosses a curve per unit time: \(\oint_C \mathbf F\cdot\mathbf N\,ds\), where \(\mathbf N\) is the unit normal. Around a closed loop, positive flux means more fluid leaves the region than enters. The spread density inside is \(P_x + Q_y\), which Lesson 33 calls the divergence.</p>
+    <p>Why do we care? It's a bookkeeping law. Fluid can't appear from nowhere. If more flows out of a region than in, something inside is adding fluid. The flux form lets you count the net outflow by adding up all the sources and drains inside, with no need to walk the edge.</p>
+    <div class="thm"><span class="eyebrow">Green's theorem, flux form</span>
+      <p>With \(D\) and \(C\) as before, \(C\) counterclockwise, and \(\mathbf N\) the <b>outward</b> unit normal,</p>
+      \[\oint_C \mathbf F\cdot\mathbf N\,ds = \iint_D \left(P_x + Q_y\right) dA\]
+    </div>
+    <p>On a curve, the notes take \(\mathbf N\,ds = \langle dy, -dx\rangle\). That normal points to the <b>right</b> of the direction you walk. Going counterclockwise, right is outward, and the formula above holds. Going clockwise, right is inward, so the flux computed with that normal is the negative of the double integral.</p>
+    <div class="warn"><span class="eyebrow">Watch the sign on clockwise flux</span><p>The two examples below go clockwise. This page follows the notes' normal, so it flips the sign. If your homework system wants the outward flux no matter which way the loop is drawn, use the double integral without the flip. The reveals give both numbers.</p></div>
+    <p class="key">Net outward flux = \(\iint_D (P_x + Q_y)\,dA\). With the right-hand normal, a clockwise loop flips the sign.</p>
+
+    <article class="prob" id="ex32-3">
+      <div class="prob-head"><span class="pnum">Example 3</span><span class="eyebrow">Flux across a rectangle</span><span class="pts">notes p. 6</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Let \(C\) be the rectangle</b> with vertices \((-2,-5)\), \((-1,-5)\), \((-1,-1)\) and \((-2,-1)\), oriented clockwise, and let \(\mathbf F = \langle -9x + y^3,\ -6x^3 + y\rangle\). <b>Calculate the flux of \(\mathbf F\) across \(C\).</b></p>
+        <ol class="steps">
+          <li><h5>Spread density</h5><div class="mbox">\[P_x + Q_y = -9 + 1 = -8\]</div><p>Negative everywhere: the fluid drains at every point.</p></li>
+          <li><h5>Counterclockwise flux</h5><p>The rectangle is 1 wide and 4 tall, so its area is 4:</p><div class="mbox">\[\iint_D -8\,dA = -8\cdot 4\]</div><p>That's the outward flux.</p></li>
+          <li><h5>Fix the direction</h5><p>Clockwise puts the right-hand normal on the inside, which flips the sign. Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">Flux \(= 32\)<small>Outward flux is \(-32\). Clockwise with the right-hand normal flips it to \(32\).</small></div>
+          <p>Both numbers say the same thing: 32 units of fluid per unit time cross the edge going inward.</p>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="ex32-4">
+      <div class="prob-head"><span class="pnum">Example 4</span><span class="eyebrow">Flux across a triangle</span><span class="pts">notes p. 6</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Let \(C\) be the triangle</b> with vertices \((0,0)\), \((8,0)\) and \((0,7)\), oriented clockwise, and let \(\mathbf F = \langle 9x^2 - x - 4y - 4,\ 8x^2 + 8x + 4y + 6\rangle\). <b>Calculate the flux of \(\mathbf F\) across \(C\).</b></p>
+        <ol class="steps">
+          <li><h5>Spread density</h5><div class="mbox">\[P_x + Q_y = (18x - 1) + 4 = 18x + 3\]</div></li>
+          <li><h5>Describe the triangle</h5><p>The slanted side runs from \((8,0)\) to \((0,7)\), so it's \(y = 7 - \frac78x\). The region is \(0 \le x \le 8\), \(0 \le y \le 7 - \frac78x\).</p></li>
+          <li><h5>Inner integral</h5><p>The integrand has no \(y\), so integrating in \(y\) multiplies by the height:</p><div class="mbox">\[\int_0^{7 - 7x/8} (18x + 3)\,dy = (18x + 3)\left(7 - \tfrac78x\right)\]</div></li>
+          <li><h5>Outer integral and direction</h5><div class="mbox">\[\text{outward flux} = \int_0^8 (18x + 3)\left(7 - \tfrac78x\right) dx\]</div><p>Integrate, then flip the sign for clockwise. Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">Flux \(= -1428\)<small>Outward flux is \(1428\). Clockwise with the right-hand normal flips it.</small></div>
+          <p>The fluid spreads out everywhere inside, so it leaves across the edge.</p>
+        </div></details>
+      </div>
+    </article>
+    <details class="quick"><summary><span>Quick check (notes Practice 2): flux of \(\langle -3x - 9y^3 + 3y^2 + 3,\ 3x^3 - 5y - 4\rangle\) out of the radius-3 circle, counterclockwise.</span></summary><div><p>\(P_x + Q_y = -3 - 5 = -8\), and the disk's area is \(9\pi\), so the flux is \(-72\pi\), matching the notes. Counterclockwise needs no flip.</p></div></details>
+  </div>
+</section>
+
+<!-- ================= LESSON 33 ================= -->
+<section class="part" id="l33" data-title="Lesson 33 · Divergence and curl">
+  <div class="part-head">
+    <div class="part-letter">33</div>
+    <div class="eyebrow">Lesson 33 · spread and spin at a point</div>
+    <h2>Divergence and curl</h2>
+  </div>
+  <div class="big"><span class="eyebrow">The big idea</span><p>Two derivatives describe what a field does near one point. Divergence, a number, says how much the field spreads out there. Curl, a vector, says how much it spins and around which axis. They're the densities Green's theorem adds up, and they power the laws of fluids and electromagnetism.</p></div>
+
+  <div class="topic" id="d-div" data-title="Divergence">
+    <span class="eyebrow">Topic 1 · outflow at a point</span>
+    <h3>Divergence</h3>
+    <p>The <b>divergence</b> of a field at a point measures its "outflowing-ness" there. Draw a tiny circle (or sphere) around the point and measure the net flow out of it, per unit of area (or volume). That's the divergence. Positive means a <b>source</b>, where fluid appears like a faucet. Negative means a <b>sink</b>, a drain. Zero means as much flows in as out.</p>
+    <p>Why do we care? Divergence is the spread density inside Green's flux form, and it shows up all over physics. Air expanding as it heats has positive divergence. Water is nearly incompressible, so its velocity field has divergence close to zero. In electromagnetism, the divergence of the electric field is proportional to the charge at that spot, and the magnetic field's divergence is always zero.</p>
+    <p>The formula comes from a tiny box. The \(x\)-part \(P\) carries fluid through the left and right faces. If \(P\) is bigger on the right face than the left, more leaves than arrives, and the difference is about \(P_x\) times the box's size. Do the same for \(y\) and \(z\), and add.</p>
+    <div class="thm"><span class="eyebrow">Divergence</span>
+      \[\operatorname{div}\mathbf F = \nabla\cdot\mathbf F = P_x + Q_y + R_z = \frac{\partial P}{\partial x} + \frac{\partial Q}{\partial y} + \frac{\partial R}{\partial z}\]
+      <p>In 2D, drop \(R_z\). The result is a <b>scalar</b> function, one number at each point.</p>
+    </div>
+    <p>The \(\nabla\cdot\) notation is a memory aid. Treat \(\nabla = \left\langle \frac{\partial}{\partial x}, \frac{\partial}{\partial y}, \frac{\partial}{\partial z}\right\rangle\) as a vector and "dot" it with \(\mathbf F\). It isn't a real dot product, since you can't multiply an operator by a function, but it pairs each partial with the right component.</p>
+    <div class="analogy"><span class="eyebrow">Analogy · a crowd leaving a stadium</span><p>Picture people walking out of a stadium. Where the walkers speed up as they go, they spread apart, and that's positive divergence. Where they slow down to squeeze through a gate, they bunch up, and that's negative divergence. A crowd walking at one steady speed has zero divergence, even though everyone is moving.</p></div>
+    <div class="panel" id="divPanel">
+      <div class="panel-head"><span class="t">Divergence probe</span><span class="status" id="divStatus"></span></div>
+      <canvas id="divCv" class="p2" style="height:360px" aria-label="A vector field with drifting specks, shaded by divergence. A small circle you can drag shows arrows for the flow crossing it outward or inward."></canvas>
+      <div class="ctlgrid">
+        <div class="sl"><label>Field</label><div class="seg" role="group" aria-label="Field" id="divSeg"><button aria-pressed="true" data-k="fount">Fountain</button><button aria-pressed="false" data-k="drain">Drain</button><button aria-pressed="false" data-k="whirl">Whirlpool</button><button aria-pressed="false" data-k="speed">Speeding up</button><button aria-pressed="false" data-k="saddle">Squeeze</button></div></div>
+      </div>
+      <div class="cursorbox" id="divReads"></div>
+      <p class="note">Drag the probe circle. The short arrows on it show only the part of the flow crossing the circle, green going out and red coming in. The readout divides the net outflow by the circle's area, and that ratio matches the divergence at the center. The background is shaded by divergence everywhere. The whirlpool moves fast but has zero divergence, because everything that flows into the circle flows back out. The squeeze stretches in \(x\) exactly as much as it squashes in \(y\).</p>
+    </div>
+
+    <article class="prob" id="ex33-1">
+      <div class="prob-head"><span class="pnum">Example 1</span><span class="eyebrow">Divergence in 2D</span><span class="pts">notes p. 3</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find the divergence</b> of \(\mathbf F(x,y) = \langle -x + y,\ -8x - y\rangle\).</p>
+        <ol class="steps">
+          <li><h5>\(P_x\)</h5><p>\(P = -x + y\). Only the \(-x\) depends on \(x\), so \(P_x = -1\).</p></li>
+          <li><h5>\(Q_y\)</h5><p>\(Q = -8x - y\). Only the \(-y\) depends on \(y\), so \(Q_y = -1\). Add the two.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\operatorname{div}\mathbf F = -2\)<small>The same at every point: the fluid drains slightly everywhere.</small></div>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="ex33-2">
+      <div class="prob-head"><span class="pnum">Example 2</span><span class="eyebrow">Divergence in 3D at a point</span><span class="pts">notes p. 3</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find the divergence</b> of \(\mathbf F = \langle 8e^{x^2y^2},\ 6e^{xz},\ -4e^{yz}\rangle\) at the point \((-1,-1,-2)\). (The notes write \(\mathbf F(x,y)\), but the field has three parts and uses \(z\), so it's a 3D field.)</p>
+        <ol class="steps">
+          <li><h5>\(P_x\)</h5><p>Chain rule on \(e^{x^2y^2}\), whose exponent has derivative \(2xy^2\):</p><div class="mbox">\[P_x = 16xy^2e^{x^2y^2}\]</div></li>
+          <li><h5>\(Q_y\)</h5><p>\(Q = 6e^{xz}\) has no \(y\) in it, so \(Q_y = 0\).</p></li>
+          <li><h5>\(R_z\)</h5><div class="mbox">\[R_z = -4y\,e^{yz}\]</div></li>
+          <li><h5>Plug in \((-1,-1,-2)\)</h5><p>There \(x^2y^2 = 1\) and \(yz = 2\):</p><div class="mbox">\[P_x = 16(-1)(1)e^{1} = -16e \qquad R_z = -4(-1)e^{2} = 4e^2\]</div><p>Add the parts. Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\operatorname{div}\mathbf F = 4e^2 - 16e \approx -13.94\)<small>\(29.56 - 43.49\).</small></div>
+          <p>Negative: near this point, a little more fluid flows in than out.</p>
+        </div></details>
+      </div>
+    </article>
+  </div>
+
+  <div class="topic" id="d-apps" data-title="Zero divergence">
+    <span class="eyebrow">Topic 2 · what the sign of the divergence tells you</span>
+    <h3>Magnets, source-free fields and fluid flow</h3>
+    <p>The sign of the divergence answers physical questions directly. Three come up in the notes.</p>
+    <p><b>Magnetic fields.</b> There's no such thing as a lone north pole. Every magnetic field line that leaves a region comes back in, so a magnetic field never has sources or sinks. In symbols, \(\nabla\cdot\mathbf B = 0\). That gives a quick test: if a field's divergence isn't zero, it can't be a magnetic field.</p>
+    <div class="thm"><span class="eyebrow">Test for magnetic fields</span><p>If \(\mathbf F\) is a magnetic field, then \(\nabla\cdot\mathbf F = 0\).</p></div>
+    <p><b>Source-free fields.</b> A field is <b>source-free</b> if its flux across every closed curve is zero. Nothing is created or destroyed anywhere. By the flux form of Green's theorem, that happens exactly when the divergence is zero.</p>
+    <div class="thm"><span class="eyebrow">Divergence test for source-free fields</span><p>Let \(\mathbf F = \langle P, Q\rangle\) have differentiable components on a simply connected domain. Then \(\operatorname{div}\mathbf F = 0\) if and only if \(\mathbf F\) is source-free.</p></div>
+    <p><b>Fluid flow.</b> If \(\mathbf F\) is a fluid's velocity and \(P\) is a point, then</p>
+    <ul>
+      <li>\(\operatorname{div}\mathbf F(P) \gt 0\): more fluid flows out of \(P\) than in.</li>
+      <li>\(\operatorname{div}\mathbf F(P) \lt 0\): more fluid flows into \(P\) than out.</li>
+      <li>\(\operatorname{div}\mathbf F(P) = 0\): as much flows in as out.</li>
+    </ul>
+
+    <article class="prob" id="ex33-3">
+      <div class="prob-head"><span class="pnum">Example 3</span><span class="eyebrow">Could it be magnetic?</span><span class="pts">notes p. 4</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Can each field represent a magnetic field?</b> (a) \(\mathbf F = \langle 2x,\ y,\ 2z\rangle\). (b) \(\mathbf F = \langle 4y + 2z,\ 3x - 4y + 4z,\ x + y + 4z\rangle\).</p>
+        <ol class="steps">
+          <li><h5>Divergence of (a)</h5><div class="mbox">\[P_x + Q_y + R_z = 2 + 1 + 2\]</div></li>
+          <li><h5>Divergence of (b)</h5><p>\(P = 4y + 2z\) has no \(x\), so \(P_x = 0\). Then \(Q_y = -4\) and \(R_z = 4\). Add them, and compare each result with zero.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">(a) No · (b) Yes, it can<small>(a) has divergence \(5\). (b) has divergence \(0 - 4 + 4 = 0\).</small></div>
+          <p>Field (a) pours out of every point like a fountain, which no magnet can do. Field (b) passes the test. The test can only rule fields out, so "yes" means "nothing stops it from being magnetic."</p>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="ex33-4">
+      <div class="prob-head"><span class="pnum">Example 4</span><span class="eyebrow">Source-free?</span><span class="pts">notes p. 5</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Is \(\mathbf F(x,y) = \langle 3x^3y^2,\ -3x^2y^3\rangle\) source-free?</b></p>
+        <ol class="steps">
+          <li><h5>\(P_x\)</h5><div class="mbox">\[P_x = 9x^2y^2\]</div></li>
+          <li><h5>\(Q_y\)</h5><div class="mbox">\[Q_y = -9x^2y^2\]</div><p>Add them. The domain is all of \(\mathbb R^2\), which is simply connected.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">Yes, it's source-free<small>\(\operatorname{div}\mathbf F = 9x^2y^2 - 9x^2y^2 = 0\).</small></div>
+          <p>The field stretches out in \(x\) exactly as fast as it squeezes in \(y\), so no fluid is gained or lost anywhere.</p>
+        </div></details>
+      </div>
+    </article>
+    <details class="quick"><summary><span>Quick check (notes p. 5, second field): is \(\langle \cos 8x + 8x\sin 2y,\ 8y\sin 4x + \cos 8y\rangle\) source-free?</span></summary><div><p>\(P_x = -8\sin 8x + 8\sin 2y\) and \(Q_y = 8\sin 4x - 8\sin 8y\). Their sum isn't zero everywhere (at \(x = 0\), \(y = \pi/4\) it's \(8\)), so this one is not source-free.</p></div></details>
+
+    <p>Now one in the notes' multiple-choice style. Pick an answer to check it.</p>
+    <p><b>\(\mathbf F(x,y) = \langle -4x,\ -6xy\rangle\)</b> models a fluid's velocity. Which statement describes the flow at the point \((1,-2)\)?</p>
+    <div class="mcq" data-answer="b">
+      <button type="button" data-k="a" data-fb="Check the sign. P_x = −4 and Q_y = −6x, so at x = 1 the divergence is −10."><b>A</b><span>More fluid flows out than in.</span></button>
+      <button type="button" data-k="b" data-fb="Yes. div F = −4 − 6x, which is −10 at (1, −2). Negative divergence means more flows in than out."><b>B</b><span>More fluid flows in than out.</span></button>
+      <button type="button" data-k="c" data-fb="That needs zero divergence. Here div F = −4 − 6x, which isn't zero at x = 1."><b>C</b><span>The same amount flows in as out.</span></button>
+      <p class="mcq-fb" aria-live="polite"></p>
+    </div>
+    <details class="quick"><summary><span>Quick check (notes Practice 2): along what line is \(\langle -2x^2 + 2xy - x,\ -4xy + 3y^2 + 9y\rangle\) balanced?</span></summary><div><p>\(\operatorname{div} = (-4x + 2y - 1) + (-4x + 6y + 9) = -8x + 8y + 8\). Setting it to zero gives \(y = x - 1\), matching the notes.</p></div></details>
+  </div>
+
+  <div class="topic" id="d-curl" data-title="Curl">
+    <span class="eyebrow">Topic 3 · spin at a point</span>
+    <h3>Curl</h3>
+    <p>The <b>curl</b> of a field at a point measures how much the field makes things near that point rotate. Drop a tiny paddle wheel into a moving fluid and hold its center still. If the flow pushes harder on one side of the wheel than the other, it spins. Curl is a <b>vector</b>. Its direction is the axis the wheel spins around fastest, by the right-hand rule: curl your fingers the way it turns, and your thumb points along the curl. Its length says how fast it spins.</p>
+    <p>Why do we care? Curl is the spin density inside Green's circulation form, and a field with zero curl on a simply connected region is conservative. In weather, the curl of the wind (called vorticity) is what forecasters watch for spinning storms. In electromagnetism, an electric current makes the magnetic field curl around the wire.</p>
+    <div class="thm"><span class="eyebrow">Curl</span>
+      <p>For \(\mathbf F = \langle P, Q, R\rangle\) in \(\mathbb R^3\),</p>
+      \[\operatorname{curl}\mathbf F = \nabla\times\mathbf F = \left(R_y - Q_z\right)\mathbf i + \left(P_z - R_x\right)\mathbf j + \left(Q_x - P_y\right)\mathbf k\]
+      <p>In 2D, with \(\mathbf F = \langle P, Q\rangle\), only the last part survives: \(\operatorname{curl}\mathbf F = \left(Q_x - P_y\right)\mathbf k\).</p>
+    </div>
+    <p>To remember it, write it like a cross product, with \(\nabla\) as the middle row:</p>
+    <div class="mbox">\[\nabla\times\mathbf F = \begin{vmatrix}\mathbf i &amp; \mathbf j &amp; \mathbf k\\ \frac{\partial}{\partial x} &amp; \frac{\partial}{\partial y} &amp; \frac{\partial}{\partial z}\\ P &amp; Q &amp; R\end{vmatrix}\]</div>
+    <p>As with divergence, this "determinant" is only a memory aid. Each part of the curl is the spin in one coordinate plane. The \(\mathbf k\) part, \(Q_x - P_y\), is the spin of a wheel lying flat in the \(xy\)-plane, which spins about the \(z\)-axis.</p>
+    <div class="analogy"><span class="eyebrow">Analogy · a stick in a river</span><p>Near the bank, a river flows slowly. In the middle it flows fast. A stick floating between them gets pushed harder on its middle side, so it turns as it drifts. The river runs perfectly straight, yet it has curl. A whirlpool's far edge, where the water moves in a circle but slows down as it goes outward, can have no curl at all. Curl is about uneven pushing, not about curved paths.</p></div>
+    <div class="panel" id="curlPanel">
+      <div class="panel-head"><span class="t">Paddle-wheel probe</span><span class="status" id="curlStatus"></span></div>
+      <canvas id="curlCv" class="p2" style="height:360px" aria-label="A vector field with drifting specks, shaded by curl. A paddle wheel you can drag spins at a rate set by the curl at its center."></canvas>
+      <div class="ctlgrid">
+        <div class="sl"><label>Field</label><div class="seg" role="group" aria-label="Field" id="curlSeg"><button aria-pressed="true" data-k="whirl">Whirlpool</button><button aria-pressed="false" data-k="river">River</button><button aria-pressed="false" data-k="vortex">Vortex</button><button aria-pressed="false" data-k="hill">Hill</button><button aria-pressed="false" data-k="fount">Fountain</button></div></div>
+      </div>
+      <div class="cursorbox" id="curlReads"></div>
+      <p class="note">Drag the paddle wheel. It turns counterclockwise when the curl is positive and clockwise when it's negative, at half the curl in radians per second. The arrows on the circle show the part of the flow running along it. In the river, the wheel turns even though the water runs straight. In the vortex, the water circles the center, yet away from the center the wheel doesn't turn at all.</p>
+    </div>
+
+    <article class="prob" id="ex33-5">
+      <div class="prob-head"><span class="pnum">Example 5</span><span class="eyebrow">Curl in 2D</span><span class="pts">notes p. 8</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find the curl</b> of \(\mathbf F = \langle 6y^2,\ 7xy^2\rangle\).</p>
+        <ol class="steps">
+          <li><h5>\(Q_x\)</h5><p>\(Q = 7xy^2\), so \(Q_x = 7y^2\).</p></li>
+          <li><h5>\(P_y\)</h5><p>\(P = 6y^2\), so \(P_y = 12y\). Subtract, and attach \(\mathbf k\).</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\operatorname{curl}\mathbf F = (7y^2 - 12y)\,\mathbf k\)<small>A 2D curl points straight up or down, along \(\mathbf k\).</small></div>
+          <p>It depends on \(y\). Below the \(x\)-axis and above \(y = \tfrac{12}{7}\) it's positive (counterclockwise spin). In between, it's negative.</p>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="ex33-6">
+      <div class="prob-head"><span class="pnum">Example 6</span><span class="eyebrow">Curl in 3D</span><span class="pts">notes Practice 3</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find the curl</b> of \(\mathbf F = \langle z^3,\ 9xy^2,\ 2x^2z^3\rangle\). (The notes have no in-class 3D curl, so this is their practice problem.)</p>
+        <ol class="steps">
+          <li><h5>The \(\mathbf i\) part, \(R_y - Q_z\)</h5><p>\(R = 2x^2z^3\) has no \(y\), and \(Q = 9xy^2\) has no \(z\). So \(R_y - Q_z = 0 - 0 = 0\).</p></li>
+          <li><h5>The \(\mathbf j\) part, \(P_z - R_x\)</h5><div class="mbox">\[P_z = 3z^2 \qquad R_x = 4xz^3\]</div></li>
+          <li><h5>The \(\mathbf k\) part, \(Q_x - P_y\)</h5><div class="mbox">\[Q_x = 9y^2 \qquad P_y = 0\]</div><p>Assemble the three parts.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\operatorname{curl}\mathbf F = \langle 0,\ 3z^2 - 4xz^3,\ 9y^2\rangle\)<small>Matches the notes' solution.</small></div>
+          <p>At \((1,1,1)\) it's \(\langle 0, -1, 9\rangle\). A paddle wheel there spins fastest about an axis tipped just slightly off vertical.</p>
+        </div></details>
+      </div>
+    </article>
+  </div>
+
+  <div class="topic" id="d-props" data-title="Curl and conservative fields">
+    <span class="eyebrow">Topic 4 · two facts that save work</span>
+    <h3>Divergence of a curl, and the curl test</h3>
+    <p>Curl and divergence fit together in two useful ways.</p>
+    <div class="thm"><span class="eyebrow">Divergence of a curl</span><p>If the parts of \(\mathbf F\) have continuous second partial derivatives, then</p>\[\operatorname{div}\operatorname{curl}\mathbf F = \nabla\cdot(\nabla\times\mathbf F) = 0\]</div>
+    <p>What does it mean? A field made by taking a curl has no sources or sinks. Why do we care? It's a quick test. If a field's divergence isn't zero, it can't be the curl of anything. It's also why magnetic fields have zero divergence: physicists write \(\mathbf B\) as the curl of another field.</p>
+    <p>The second fact is the 3D version of the cross-partial test. Look at the three parts of the curl: they're exactly the three pairs of cross partials, subtracted. So "all pairs match" is the same as "curl is zero."</p>
+    <div class="thm"><span class="eyebrow">Curl test for conservative fields</span><p>On a simply connected domain, \(\operatorname{curl}\mathbf F = \mathbf 0\) if and only if \(\mathbf F\) is conservative.</p></div>
+    <p class="key">Curl of a gradient is zero, and divergence of a curl is zero. Zero curl on a region with no holes means conservative.</p>
+
+    <article class="prob" id="ex33-7">
+      <div class="prob-head"><span class="pnum">Example 7</span><span class="eyebrow">Could it be a curl?</span><span class="pts">notes p. 9</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Can \(\mathbf F(x,y,z) = \langle 4,\ -3x^3z,\ -2y^3 - 4\rangle\) be the curl of another vector field?</b></p>
+        <ol class="steps">
+          <li><h5>\(P_x\)</h5><p>\(P = 4\) is a constant, so \(P_x = 0\).</p></li>
+          <li><h5>\(Q_y\)</h5><p>\(Q = -3x^3z\) has no \(y\), so \(Q_y = 0\).</p></li>
+          <li><h5>\(R_z\)</h5><p>\(R = -2y^3 - 4\) has no \(z\), so \(R_z = 0\). Add them and apply the test.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">Yes, it can be a curl<small>\(\operatorname{div}\mathbf F = 0 + 0 + 0 = 0\).</small></div>
+          <p>A nonzero divergence would have ruled it out. Zero divergence on all of \(\mathbb R^3\) is enough: such a field always is the curl of something.</p>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="ex33-8">
+      <div class="prob-head"><span class="pnum">Example 8</span><span class="eyebrow">Curl test</span><span class="pts">notes p. 10</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Is \(\mathbf F = \langle -6x + y,\ -6x - 8y\rangle\) conservative?</b></p>
+        <ol class="steps">
+          <li><h5>2D curl</h5><p>The field is 2D, so its curl is \((Q_x - P_y)\,\mathbf k\). The domain is all of \(\mathbb R^2\).</p></li>
+          <li><h5>The partials</h5><div class="mbox">\[Q_x = -6 \qquad P_y = 1\]</div><p>Subtract and apply the test.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">Not conservative<small>\(\operatorname{curl}\mathbf F = (-6 - 1)\,\mathbf k = -7\,\mathbf k \ne \mathbf 0\).</small></div>
+          <p>The field spins clockwise at the same rate everywhere, so it does work around every loop.</p>
+        </div></details>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= LESSON 34 ================= -->
+<section class="part" id="l34" data-title="Lesson 34 · Surface integrals">
+  <div class="part-head">
+    <div class="part-letter">34</div>
+    <div class="eyebrow">Lesson 34 · adding up on a curved sheet</div>
+    <h2>Surface integrals</h2>
+  </div>
+  <div class="big"><span class="eyebrow">The big idea</span><p>A line integral adds things up along a curve by riding one parameter \(t\). A surface integral adds things up over a curved surface by riding two parameters \(u\) and \(v\). One stretch factor, \(\|\mathbf t_u\times\mathbf t_v\|\), converts flat parameter area into real surface area. With it you can find area, mass, and how much fluid flows through a surface.</p></div>
+
+  <div class="topic" id="s-param" data-title="Parametric surfaces">
+    <span class="eyebrow">Topic 1 · two parameters for a 2D sheet</span>
+    <h3>Parametric surfaces</h3>
+    <p>A curve is one-dimensional, so one parameter \(t\) is enough to walk along it. A surface is two-dimensional, so it takes two. A <b>parameterized surface</b> is a formula</p>
+    <div class="mbox">\[\mathbf r(u,v) = \langle x(u,v),\ y(u,v),\ z(u,v)\rangle\]</div>
+    <p>that turns each pair \((u,v)\) into a point in space. The set of allowed pairs is the <b>parameter domain</b>, a flat region in the \(uv\)-plane. The formula bends that flat region into the surface.</p>
+    <p>Why do we care? You can't integrate over a surface until you can name its points, the same way you couldn't do a line integral without \(\mathbf r(t)\). The parameterization turns every surface integral into an ordinary double integral over the flat domain.</p>
+    <div class="analogy"><span class="eyebrow">Analogy · wrapping paper</span><p>Draw a grid on a flat sheet of wrapping paper, then wrap it around a can. Each grid square lands somewhere on the can. The flat sheet is the parameter domain, and the wrapping is \(\mathbf r\). The grid lines become curves on the can, called grid curves. Some squares get stretched more than others, and keeping track of that stretch is the whole game in surface integrals.</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Surface</th><th>Standard parameterization</th></tr></thead>
+      <tbody>
+        <tr><td>Cylinder \(x^2 + y^2 = 1\)</td><td>\(\langle \cos u,\ \sin u,\ v\rangle\)</td></tr>
+        <tr><td>Cone \(z = \sqrt{x^2 + y^2}\)</td><td>\(\langle u\cos v,\ u\sin v,\ u\rangle\)</td></tr>
+        <tr><td>Paraboloid \(z = x^2 + y^2\)</td><td>\(\langle u\cos v,\ u\sin v,\ u^2\rangle\)</td></tr>
+        <tr><td>Sphere of radius \(\rho\)</td><td>\(\langle \rho\cos\theta\sin\phi,\ \rho\sin\theta\sin\phi,\ \rho\cos\phi\rangle\)</td></tr>
+        <tr><td>A graph \(z = f(x,y)\)</td><td>\(\langle u,\ v,\ f(u,v)\rangle\)</td></tr>
+      </tbody></table></div>
+    <p>Each of these follows from a coordinate system you already know. The cylinder, cone and paraboloid use polar coordinates for \(x\) and \(y\). The sphere uses spherical coordinates with \(\rho\) held fixed.</p>
+    <p>A parameterization is <b>smooth</b> if \(\mathbf t_u\times\mathbf t_v\) is never the zero vector, where \(\mathbf t_u = \mathbf r_u\) and \(\mathbf t_v = \mathbf r_v\) are its partial derivatives. A zero cross product flags a corner, a crease or a pinch point, where the surface has no tangent plane.</p>
+    <div class="panel" id="surfPanel">
+      <div class="panel-head"><span class="t">Wrap a flat grid into a surface</span><span class="status" id="surfStatus"></span></div>
+      <div class="surfwrap">
+        <canvas id="surfCv" class="p2" style="height:380px" tabindex="0" aria-label="A parametric surface drawn with its grid curves. A point on it shows the two tangent vectors and the normal vector. Drag to rotate."></canvas>
+        <div class="surfside">
+          <div class="eyebrow">Parameter domain</div>
+          <canvas id="surfDom" class="p2" style="height:170px" aria-label="The flat uv parameter rectangle, with the chosen point and its small patch."></canvas>
+          <div class="surfeq" id="surfEq"></div>
+        </div>
+      </div>
+      <div class="surfpick"><span>Surface</span><div class="seg" role="group" aria-label="Surface" id="surfSeg"><button aria-pressed="true" data-k="plane">Plane</button><button aria-pressed="false" data-k="cyl">Cylinder</button><button aria-pressed="false" data-k="cone">Cone</button><button aria-pressed="false" data-k="para">Paraboloid</button><button aria-pressed="false" data-k="sphere">Sphere</button><button aria-pressed="false" data-k="mobius">Möbius strip</button></div></div>
+      <div class="ctlgrid">
+        <div class="sl"><label for="surfU"><span>Move along \(u\)</span> <b id="surfUOut"></b></label><input type="range" id="surfU" min="0" max="1" step="0.005" value="0.62"></div>
+        <div class="sl"><label for="surfV"><span>Move along \(v\)</span> <b id="surfVOut"></b></label><input type="range" id="surfV" min="0" max="1" step="0.005" value="0.4"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 12px"><button class="btn ghost" id="surfFlip" type="button" aria-pressed="false">Flip the normal</button></div>
+      <div class="cursorbox" id="surfReads"></div>
+      <p class="note">Drag the surface to turn it. The sliders move a point in the flat domain on the right, and the same point rides the surface. Its two tangent vectors are \(\mathbf t_u\) (blue), the way the point moves as \(u\) grows, and \(\mathbf t_v\) (teal), the way it moves as \(v\) grows. Their cross product is the normal (orange). The shaded patch is one grid square of the domain after wrapping. Its area is close to \(\|\mathbf t_u\times\mathbf t_v\|\,\Delta u\,\Delta v\). Watch the cone's tip and the sphere's poles: the patches shrink to nothing there, and so does the stretch factor.</p>
+    </div>
+
+    <article class="prob" id="ex34-1">
+      <div class="prob-head"><span class="pnum">Example 1</span><span class="eyebrow">Parameterize a plane</span><span class="pts">notes p. 3</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Parameterize the plane</b> \(-10x + 14y + 2z = 18\).</p>
+        <ol class="steps">
+          <li><h5>Solve for \(z\)</h5><div class="mbox">\[2z = 18 + 10x - 14y \quad\Rightarrow\quad z = 9 + 5x - 7y\]</div><p>Now the plane is a graph, \(z = f(x,y)\).</p></li>
+          <li><h5>Use \(x\) and \(y\) as the parameters</h5><p>Set \(x = u\) and \(y = v\), and write \(z\) in terms of them. Both \(u\) and \(v\) range over all real numbers.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\mathbf r(u,v) = \langle u,\ v,\ 9 + 5u - 7v\rangle\)<small>Any \(u\) and \(v\).</small></div>
+          <p>Check: \(-10u + 14v + 2(9 + 5u - 7v) = 18\). Other parameterizations work too. This one is the simplest.</p>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="ex34-2">
+      <div class="prob-head"><span class="pnum">Example 2</span><span class="eyebrow">Part of an elliptic paraboloid</span><span class="pts">notes p. 3</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Parameterize the part of the elliptic paraboloid</b> \(\frac{x^2}{4} + \frac{y^2}{9} = z\) in the first octant.</p>
+        <ol class="steps">
+          <li><h5>Stretch polar coordinates</h5><p>For the round paraboloid you'd use \(x = u\cos v\), \(y = u\sin v\). Here \(x\) is divided by \(2^2\) and \(y\) by \(3^2\), so stretch by 2 and 3:</p><div class="mbox">\[x = 2u\cos v,\qquad y = 3u\sin v\]</div></li>
+          <li><h5>Find \(z\)</h5><div class="mbox">\[z = \frac{4u^2\cos^2 v}{4} + \frac{9u^2\sin^2 v}{9} = u^2\]</div></li>
+          <li><h5>Keep the first octant</h5><p>The first octant has \(x, y, z \ge 0\). With \(u \ge 0\), \(x \ge 0\) needs \(\cos v \ge 0\) and \(y \ge 0\) needs \(\sin v \ge 0\). That leaves a quarter turn of \(v\). Write the answer with its domain.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\mathbf r(u,v) = \langle 2u\cos v,\ 3u\sin v,\ u^2\rangle,\ \ u \ge 0,\ 0 \le v \le \tfrac\pi2\)<small>\(z = u^2\) is never negative, so \(z\) needs no extra limit.</small></div>
+          <p>Each fixed \(u\) traces a quarter of an ellipse at height \(u^2\).</p>
+        </div></details>
+      </div>
+    </article>
+    <details class="quick"><summary><span>Quick check (notes Practice 1): parameterize \(\frac{x^2}{16} + y^2 = z\) in the first octant.</span></summary><div><p>Stretch \(x\) by 4: \(\langle 4u\cos v,\ u\sin v,\ u^2\rangle\) with \(u \ge 0\), \(0 \le v \le \pi/2\), matching the notes.</p></div></details>
+  </div>
+
+  <div class="topic" id="s-area" data-title="Surface area">
+    <span class="eyebrow">Topic 2 · the stretch factor</span>
+    <h3>Surface area</h3>
+    <p>The area of a curved surface is what you'd measure by covering it with tiny flat tiles. To compute it, cut the parameter domain into small rectangles, each \(\Delta u\) by \(\Delta v\). The wrapping turns each one into a small curved patch on the surface.</p>
+    <p>Why do we care? Surface area is real material: sheet metal for a tank, paint for a dome, fabric for a sail. More importantly, the stretch factor that comes out of it is the \(dS\) in every surface integral after this. It plays the same role \(\|\mathbf r'(t)\|\) played for line integrals.</p>
+    <p>Here's how to measure one patch. Moving \(\Delta u\) in \(u\) moves the point about \(\Delta u\,\mathbf t_u\) in space. Moving \(\Delta v\) in \(v\) moves it about \(\Delta v\,\mathbf t_v\). So the patch is close to a parallelogram with those two sides. A parallelogram's area is the length of the cross product of its sides:</p>
+    <div class="mbox">\[\Delta S \approx \big\|(\Delta u\,\mathbf t_u)\times(\Delta v\,\mathbf t_v)\big\| = \|\mathbf t_u\times\mathbf t_v\|\,\Delta u\,\Delta v\]</div>
+    <p>Add every patch and let them shrink.</p>
+    <div class="thm"><span class="eyebrow">Surface area</span>
+      \[\text{Area}(S) = \iint_D \|\mathbf t_u\times\mathbf t_v\|\,dA, \qquad \mathbf t_u = \left\langle \frac{\partial x}{\partial u}, \frac{\partial y}{\partial u}, \frac{\partial z}{\partial u}\right\rangle,\quad \mathbf t_v = \left\langle \frac{\partial x}{\partial v}, \frac{\partial y}{\partial v}, \frac{\partial z}{\partial v}\right\rangle\]
+    </div>
+    <p class="key">\(dS = \|\mathbf t_u\times\mathbf t_v\|\,du\,dv\): the stretch factor turns flat parameter area into real surface area.</p>
+
+    <article class="prob" id="ex34-3">
+      <div class="prob-head"><span class="pnum">Example 3</span><span class="eyebrow">Set up a surface area</span><span class="pts">notes p. 6</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Set up the integral for the area</b> of the surface \(\mathbf r(u,v) = \langle -5u - 8v,\ -8u + 4v,\ 4u - 5v\rangle\) for \(2 \le u \le 3\) and \(-1 \le v \le 1\).</p>
+        <ol class="steps">
+          <li><h5>Tangent vectors</h5><div class="mbox">\[\mathbf t_u = \langle -5, -8, 4\rangle \qquad \mathbf t_v = \langle -8, 4, -5\rangle\]</div><p>Both are constant, so this surface is a flat parallelogram, and every patch stretches by the same amount.</p></li>
+          <li><h5>Cross product</h5><div class="mbox">\[\mathbf t_u\times\mathbf t_v = \langle (-8)(-5) - (4)(4),\ (4)(-8) - (-5)(-5),\ (-5)(4) - (-8)(-8)\rangle = \langle 24, -57, -84\rangle\]</div></li>
+          <li><h5>Its length</h5><div class="mbox">\[\|\mathbf t_u\times\mathbf t_v\| = \sqrt{576 + 3249 + 7056} = \sqrt{10881}\]</div></li>
+          <li><h5>Integrate over the domain</h5><p>Put the stretch factor inside a double integral over \(2 \le u \le 3\), \(-1 \le v \le 1\). Write it down, and evaluate it if you like.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\displaystyle\int_{-1}^{1}\!\!\int_2^3 \sqrt{10881}\,du\,dv = 2\sqrt{10881} \approx 208.62\)<small>The domain has area 2, and each unit of it becomes \(\sqrt{10881} \approx 104.3\) units of surface.</small></div>
+        </div></details>
+      </div>
+    </article>
+    <details class="quick"><summary><span>Quick check (notes Practice 2): \(\langle -5u - 3v,\ -3u + 10v,\ 10u - 5v\rangle\), \(-3 \le u \le -1\), \(0 \le v \le 2\).</span></summary><div><p>\(\mathbf t_u\times\mathbf t_v = \langle -85, -55, -59\rangle\), with length \(\sqrt{13731}\). So the area is \(\int_0^2\!\int_{-3}^{-1}\sqrt{13731}\,du\,dv\), matching the notes.</p></div></details>
+  </div>
+
+  <div class="topic" id="s-scalar" data-title="Adding up on a surface">
+    <span class="eyebrow">Topic 3 · scalar surface integrals</span>
+    <h3>Adding up a function over a surface</h3>
+    <p>A <b>surface integral of a scalar function</b> adds up a quantity spread over a surface. Weigh each tiny patch by the function's value there, then add. If \(f\) is a density in grams per square centimeter, the result is the total mass. If \(f = 1\), it's the area.</p>
+    <p>Why do we care? Real surfaces carry things that vary from place to place. A sheet of metal can be thicker in some spots. Charge can pile up on one side of a conductor. The notes list mass, centers of mass, moments of inertia and the total force of water pressure on a dam. All of them are surface integrals of this kind.</p>
+    <div class="thm"><span class="eyebrow">Surface integral of a scalar function</span>
+      \[\iint_S f(x,y,z)\,dS = \iint_D f\big(\mathbf r(u,v)\big)\,\|\mathbf t_u\times\mathbf t_v\|\,dA\]
+    </div>
+    <p>The recipe has three moves: find the stretch factor, rewrite \(f\) in terms of \(u\) and \(v\), then integrate their product over the domain.</p>
+
+    <article class="prob" id="ex34-4">
+      <div class="prob-head"><span class="pnum">Example 4</span><span class="eyebrow">Scalar surface integral</span><span class="pts">notes p. 8</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Calculate \(\iint_S (2x + z^3)\,dS\)</b>, where \(S\) is \(\mathbf r(u,v) = \langle u,\ 2u^2 + v^2,\ 5\rangle\) with \(0 \le u \le 2\) and \(0 \le v \le 1\).</p>
+        <ol class="steps">
+          <li><h5>Tangent vectors</h5><div class="mbox">\[\mathbf t_u = \langle 1, 4u, 0\rangle \qquad \mathbf t_v = \langle 0, 2v, 0\rangle\]</div><p>The \(z\) part is always 5, so this surface is a flat piece of the plane \(z = 5\).</p></li>
+          <li><h5>Stretch factor</h5><div class="mbox">\[\mathbf t_u\times\mathbf t_v = \langle 0, 0, 2v\rangle \qquad \|\mathbf t_u\times\mathbf t_v\| = 2v\]</div><p>(\(v \ge 0\) here, so no absolute value is needed.)</p></li>
+          <li><h5>The function on the surface</h5><p>Substitute \(x = u\) and \(z = 5\):</p><div class="mbox">\[2x + z^3 = 2u + 125\]</div></li>
+          <li><h5>Integrate</h5><div class="mbox">\[\int_0^2\!\!\int_0^1 (2u + 125)\,2v\,dv\,du\]</div><p>The \(v\) integral is \(\int_0^1 2v\,dv\). Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\iint_S (2x + z^3)\,dS = 254\)<small>\(\int_0^1 2v\,dv = 1\), and \(\int_0^2 (2u + 125)\,du = 4 + 250\).</small></div>
+        </div></details>
+      </div>
+    </article>
+    <details class="quick"><summary><span>Quick check (notes Practice 3): \(\iint_S 5y^2\,dS\) on \(\langle 2v\cos u,\ 2v\sin u,\ v^2\rangle\), \(0 \le u \le \frac\pi3\), \(0 \le v \le 1\).</span></summary><div><p>\(\|\mathbf t_u\times\mathbf t_v\| = 4v\sqrt{v^2 + 1}\), and \(5y^2 = 20v^2\sin^2 u\). Integrating gives about \(7.91\), matching the notes.</p></div></details>
+  </div>
+
+  <div class="topic" id="s-orient" data-title="Orientation">
+    <span class="eyebrow">Topic 4 · which side counts as "through"</span>
+    <h3>Orientation</h3>
+    <p>To measure fluid flowing <b>through</b> a surface, you first have to say which way counts as positive. Choosing a side is called <b>orienting</b> the surface. You pick a unit normal \(\mathbf N\) at every point, and it has to vary smoothly with no sudden flips. Common choices are "upward" or "downward" for a surface like a graph, and "outward" or "inward" for a closed surface like a sphere or a can.</p>
+    <p>Why do we care? Flux through a surface changes sign when you flip the normal, the same way flux across a curve did in Lesson 32. Without an orientation, "how much flows through" has no sign.</p>
+    <p>The parameterization hands you a normal for free. \(\mathbf t_u\) and \(\mathbf t_v\) both lie in the tangent plane, so their cross product sticks straight out of it:</p>
+    <div class="mbox">\[\mathbf N = \frac{\mathbf t_u\times\mathbf t_v}{\|\mathbf t_u\times\mathbf t_v\|}\]</div>
+    <p>Swapping the roles of \(u\) and \(v\) flips it. If the problem asks for the other side, use \(\mathbf t_v\times\mathbf t_u\) instead.</p>
+    <p>A surface where this works is called <b>orientable</b>. Not every surface is. Pick the Möbius strip in the explorer above and slide \(u\) from one end to the other. The point comes back to where it started, but the normal now points the other way. A Möbius strip has only one side, so "through" can't be defined on it.</p>
+  </div>
+
+  <div class="topic" id="s-flux" data-title="Flux through a surface">
+    <span class="eyebrow">Topic 5 · vector surface integrals</span>
+    <h3>Flux through a surface</h3>
+    <p>The <b>surface integral of a vector field</b>, also called a <b>flux integral</b>, measures how much of the field passes through an oriented surface. At each patch, only the part of \(\mathbf F\) along the normal gets through, which is \(\mathbf F\cdot\mathbf N\). The part along the surface slides past. Multiply by the patch's area and add.</p>
+    <p>Why do we care? This is the 3D version of flux across a curve. It measures water flowing through a net, air through a filter, heat through a wall, and electric field lines through a closed surface (Gauss's law). Next week's divergence theorem equates the flux out of a closed surface with the divergence added up inside.</p>
+    <div class="thm"><span class="eyebrow">Flux integral</span>
+      \[\iint_S \mathbf F\cdot\mathbf N\,dS = \iint_D \mathbf F\big(\mathbf r(u,v)\big)\cdot\left(\mathbf t_u\times\mathbf t_v\right) dA\]
+    </div>
+    <p>Why does the square root vanish? \(\mathbf N\) divides by \(\|\mathbf t_u\times\mathbf t_v\|\), and \(dS\) multiplies by it. They cancel, leaving the plain cross product. That makes flux integrals easier than scalar ones.</p>
+    <p class="key">Flux = \(\iint_D \mathbf F(\mathbf r)\cdot(\mathbf t_u\times\mathbf t_v)\,dA\). No square root, and the order \(\mathbf t_u\times\mathbf t_v\) sets which side is positive.</p>
+
+    <article class="prob" id="ex34-5">
+      <div class="prob-head"><span class="pnum">Example 5</span><span class="eyebrow">Flux through a saddle</span><span class="pts">notes p. 11</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Calculate \(\iint_S \mathbf F\cdot\mathbf N\,dS\)</b>, where \(\mathbf F = \langle -4yz,\ 2xy,\ -4xy\rangle\) and \(S\) is \(\mathbf r(u,v) = \langle v,\ u,\ uv\rangle\) with \(0 \le u \le 2\) and \(0 \le v \le 4\).</p>
+        <ol class="steps">
+          <li><h5>Normal vector</h5><div class="mbox">\[\mathbf t_u = \langle 0, 1, v\rangle \qquad \mathbf t_v = \langle 1, 0, u\rangle\]</div><div class="mbox">\[\mathbf t_u\times\mathbf t_v = \langle u, v, -1\rangle\]</div><p>Its \(z\) part is \(-1\), so this normal points down through the saddle \(z = xy\).</p></li>
+          <li><h5>The field on the surface</h5><p>Substitute \(x = v\), \(y = u\), \(z = uv\):</p><div class="mbox">\[\mathbf F = \langle -4u\cdot uv,\ 2vu,\ -4vu\rangle = \langle -4u^2v,\ 2uv,\ -4uv\rangle\]</div></li>
+          <li><h5>Dot product</h5><div class="mbox">\[\mathbf F\cdot(\mathbf t_u\times\mathbf t_v) = -4u^3v + 2uv^2 + 4uv\]</div></li>
+          <li><h5>Integrate</h5><div class="mbox">\[\int_0^2\!\!\int_0^4 \left(-4u^3v + 2uv^2 + 4uv\right) dv\,du\]</div><p>Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\iint_S \mathbf F\cdot\mathbf N\,dS = \dfrac{64}{3} \approx 21.33\)<small>\(\int_0^2 \left(-32u^3 + \tfrac{128}{3}u + 32u\right) du = -128 + \tfrac{256}{3} + 64\).</small></div>
+          <p>Positive, so the net flow goes the way \(\mathbf t_u\times\mathbf t_v\) points: mostly downward through the saddle.</p>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="ex34-6">
+      <div class="prob-head"><span class="pnum">Example 6</span><span class="eyebrow">Flux through a quarter-cylinder</span><span class="pts">notes p. 12</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Evaluate \(\iint_S \mathbf F\cdot\mathbf N\,dS\)</b> for \(\mathbf F = \langle z^2,\ 2z,\ 2x^2y\rangle\), where \(S\) is the quarter-cylinder \(\mathbf r(u,v) = \langle 3\cos u - 3,\ 3\sin u - 6,\ v\rangle\) with \(0 \le u \le \frac\pi2\) and \(1 \le v \le 4\).</p>
+        <ol class="steps">
+          <li><h5>Normal vector</h5><div class="mbox">\[\mathbf t_u = \langle -3\sin u, 3\cos u, 0\rangle \qquad \mathbf t_v = \langle 0, 0, 1\rangle\]</div><div class="mbox">\[\mathbf t_u\times\mathbf t_v = \langle 3\cos u,\ 3\sin u,\ 0\rangle\]</div><p>This points straight out from the cylinder's axis, the vertical line through \((-3,-6)\).</p></li>
+          <li><h5>The field on the surface</h5><p>Here \(z = v\), so \(\mathbf F = \langle v^2,\ 2v,\ 2x^2y\rangle\). The normal has no \(z\) part, so the messy third component won't matter.</p></li>
+          <li><h5>Dot product</h5><div class="mbox">\[\mathbf F\cdot(\mathbf t_u\times\mathbf t_v) = 3v^2\cos u + 6v\sin u\]</div></li>
+          <li><h5>Integrate</h5><div class="mbox">\[\int_1^4\!\!\int_0^{\pi/2} \left(3v^2\cos u + 6v\sin u\right) du\,dv\]</div><p>Both \(\int_0^{\pi/2}\cos u\,du\) and \(\int_0^{\pi/2}\sin u\,du\) equal 1. Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">\(\iint_S \mathbf F\cdot\mathbf N\,dS = 108\)<small>\(\int_1^4 (3v^2 + 6v)\,dv = 63 + 45\).</small></div>
+          <p>Positive, so the net flow leaves the cylinder outward.</p>
+        </div></details>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= CHEAT SHEET ================= -->
+<section class="part" id="cheat" data-title="Cheat sheet">
+  <div class="part-head">
+    <div class="part-letter">Σ</div>
+    <div class="eyebrow">Everything on one screen</div>
+    <h2>Cheat sheet</h2>
+  </div>
+  <div class="cheat">
+    <div class="card"><span class="eyebrow">Shortcut theorem</span><div class="eqs">\(\int_C \nabla f\cdot d\mathbf r\)</div><div class="eqs">\(= f(\mathbf r(b)) - f(\mathbf r(a))\)</div><p>Closed loop ⇒ 0. Path doesn't matter.</p></div>
+    <div class="card"><span class="eyebrow">Find a potential</span><div class="eqs">\(f = \int P\,dx + h(y)\)</div><div class="eqs">\(f_y = Q\) ⇒ \(h'(y)\)</div><p>3D: \(g(y,z)\), then \(h(z)\). Take \(C = 0\).</p></div>
+    <div class="card"><span class="eyebrow">Conservative test</span><div class="eqs">\(P_y = Q_x,\ P_z = R_x,\ Q_z = R_y\)</div><div class="eqs">\(\Leftrightarrow\ \operatorname{curl}\mathbf F = \mathbf 0\)</div><p>Needs open and simply connected (no holes).</p></div>
+    <div class="card"><span class="eyebrow">Green, circulation</span><div class="eqs tall">\(\displaystyle\oint_C P\,dx + Q\,dy\)</div><div class="eqs tall">\(\displaystyle= \iint_D (Q_x - P_y)\,dA\)</div><p>Counterclockwise. Clockwise flips the sign.</p></div>
+    <div class="card"><span class="eyebrow">Green, flux</span><div class="eqs tall">\(\displaystyle\oint_C \mathbf F\cdot\mathbf N\,ds\)</div><div class="eqs tall">\(\displaystyle= \iint_D (P_x + Q_y)\,dA\)</div><p>Outward normal, counterclockwise.</p></div>
+    <div class="card"><span class="eyebrow">Divergence</span><div class="eqs">\(\nabla\cdot\mathbf F = P_x + Q_y + R_z\)</div><p>A number. \(+\) source, \(-\) sink. Magnetic and source-free fields have \(0\).</p></div>
+    <div class="card"><span class="eyebrow">Curl</span><div class="eqs">\(\langle R_y - Q_z,\ P_z - R_x,\ Q_x - P_y\rangle\)</div><div class="eqs">2D: \((Q_x - P_y)\,\mathbf k\)</div><div class="eqs">\(\nabla\cdot(\nabla\times\mathbf F) = 0\)</div></div>
+    <div class="card"><span class="eyebrow">Parametric surfaces</span><div class="eqs">cylinder \(\langle\cos u, \sin u, v\rangle\)</div><div class="eqs">cone \(\langle u\cos v, u\sin v, u\rangle\)</div><div class="eqs">paraboloid \(\langle u\cos v, u\sin v, u^2\rangle\)</div><div class="eqs">graph \(\langle u, v, f(u,v)\rangle\)</div></div>
+    <div class="card"><span class="eyebrow">Area and scalar integrals</span><div class="eqs">\(dS = \|\mathbf t_u\times\mathbf t_v\|\,dA\)</div><div class="eqs tall">\(\displaystyle\iint_S f\,dS = \iint_D f(\mathbf r)\,\|\mathbf t_u\times\mathbf t_v\|\,dA\)</div></div>
+    <div class="card"><span class="eyebrow">Flux integral</span><div class="eqs tall">\(\displaystyle\iint_S \mathbf F\cdot\mathbf N\,dS\)</div><div class="eqs tall">\(\displaystyle= \iint_D \mathbf F(\mathbf r)\cdot(\mathbf t_u\times\mathbf t_v)\,dA\)</div><p>No square root. Swap the order to flip the side.</p></div>
+  </div>
+  <div class="topic" id="mistakes" data-title="Common mistakes" style="padding-top:8px">
+    <h3>Common mistakes</h3>
+    <ul>
+      <li>Subtracting the endpoints backwards. It's \(f(\text{end}) - f(\text{start})\).</li>
+      <li>Using the shortcut theorem on a field that isn't conservative. Test it first, or check that \(\nabla f = \mathbf F\).</li>
+      <li>Treating the unknown after integrating \(P\) as a plain constant. In 2D it's \(h(y)\), and in 3D it's \(g(y,z)\).</li>
+      <li>Forgetting the fine print. Matching cross partials only prove a field is conservative on a region with no holes.</li>
+      <li>Swapping the order in Green's theorem. Circulation uses \(Q_x - P_y\), with \(Q\) first.</li>
+      <li>Ignoring a clockwise loop. Green's theorem assumes counterclockwise, so clockwise flips the sign.</li>
+      <li>Mixing up the two densities. Divergence \(P_x + Q_y\) has a plus and gives a number. Curl \(Q_x - P_y\) has a minus and (in 3D) gives a vector.</li>
+      <li>Missing a zero partial. A component with no \(y\) in it has \(\partial/\partial y = 0\), as in \(Q = 6e^{xz}\).</li>
+      <li>Dropping the stretch factor \(\|\mathbf t_u\times\mathbf t_v\|\) in a scalar surface integral, or keeping its square root in a flux integral.</li>
+      <li>Substituting \(u\) and \(v\) into the wrong slots. Read \(x\), \(y\) and \(z\) straight off \(\mathbf r(u,v)\) before plugging into \(f\) or \(\mathbf F\).</li>
+    </ul>
+  </div>
+  <div class="topic" id="key" data-title="Answer key">
+    <h3>Answer key</h3>
+    <details class="reveal"><summary>Reveal every answer on this page</summary>
+      <div class="ans">
+        <div class="tbl"><table>
+          <thead><tr><th>Lesson</th><th>Problem</th><th>Answer</th></tr></thead>
+          <tbody>
+            <tr><td>31</td><td>Example 1: shortcut theorem</td><td>\(e^4 + e^3 - 1 \approx 73.68\)</td></tr>
+            <tr><td>31</td><td>Example 2: 2D potential</td><td>\(x^2y^3 + \sin y\)</td></tr>
+            <tr><td>31</td><td>Example 3: 3D potential</td><td>\(x^2y + y^2z^3 + z^2\)</td></tr>
+            <tr><td>31</td><td>Example 4: 2D test</td><td>not conservative</td></tr>
+            <tr><td>31</td><td>Example 5: 3D test</td><td>conservative (\(f = -6xy^3z^5\))</td></tr>
+            <tr><td>31</td><td>Example 6: endpoints only</td><td>\(21\)</td></tr>
+            <tr><td>32</td><td>Example 1: rectangle</td><td>\(-84\)</td></tr>
+            <tr><td>32</td><td>Example 2: clockwise circle</td><td>\(-3\pi\)</td></tr>
+            <tr><td>32</td><td>Example 3: rectangle flux, clockwise</td><td>\(32\) (outward: \(-32\))</td></tr>
+            <tr><td>32</td><td>Example 4: triangle flux, clockwise</td><td>\(-1428\) (outward: \(1428\))</td></tr>
+            <tr><td>33</td><td>Example 1: 2D divergence</td><td>\(-2\)</td></tr>
+            <tr><td>33</td><td>Example 2: 3D divergence at a point</td><td>\(4e^2 - 16e \approx -13.94\)</td></tr>
+            <tr><td>33</td><td>Example 3: magnetic?</td><td>(a) no · (b) yes</td></tr>
+            <tr><td>33</td><td>Example 4: source-free?</td><td>yes</td></tr>
+            <tr><td>33</td><td>Multiple choice: fluid at \((1,-2)\)</td><td>(b) more flows in</td></tr>
+            <tr><td>33</td><td>Example 5: 2D curl</td><td>\((7y^2 - 12y)\,\mathbf k\)</td></tr>
+            <tr><td>33</td><td>Example 6: 3D curl</td><td>\(\langle 0,\ 3z^2 - 4xz^3,\ 9y^2\rangle\)</td></tr>
+            <tr><td>33</td><td>Example 7: a curl?</td><td>yes (divergence 0)</td></tr>
+            <tr><td>33</td><td>Example 8: curl test</td><td>not conservative (\(-7\,\mathbf k\))</td></tr>
+            <tr><td>34</td><td>Example 1: plane</td><td>\(\langle u,\ v,\ 9 + 5u - 7v\rangle\)</td></tr>
+            <tr><td>34</td><td>Example 2: elliptic paraboloid</td><td>\(\langle 2u\cos v,\ 3u\sin v,\ u^2\rangle\), \(u \ge 0\), \(0 \le v \le \tfrac\pi2\)</td></tr>
+            <tr><td>34</td><td>Example 3: surface area</td><td>\(\int_{-1}^{1}\!\int_2^3 \sqrt{10881}\,du\,dv \approx 208.62\)</td></tr>
+            <tr><td>34</td><td>Example 4: scalar integral</td><td>\(254\)</td></tr>
+            <tr><td>34</td><td>Example 5: flux through a saddle</td><td>\(\tfrac{64}{3}\)</td></tr>
+            <tr><td>34</td><td>Example 6: flux through a quarter-cylinder</td><td>\(108\)</td></tr>
+          </tbody></table></div>
+      </div></details>
+  </div>
+  <footer>
+    <p>Examples follow your Math 215 guided notes (Lessons 31–34), in their order, with one or two of each kind. Lesson 33's 3D curl uses Practice 3, since the notes have no in-class example of it. Every answer was checked with a computer algebra system, and every printed practice answer in the notes agrees. Two things to know. First, the Lesson 32 flux examples run clockwise. This page uses the notes' normal \(\langle dy, -dx\rangle\), which points inward on a clockwise loop, so their signs are flipped from the outward flux. Both values are given. Second, the notes label the Lesson 33 field \(\langle 8e^{x^2y^2}, 6e^{xz}, -4e^{yz}\rangle\) as \(\mathbf F(x,y)\), but it's a 3D field. The interactives use their own made-up fields and surfaces so they don't give away a worked example.</p>
+  </footer>
+</section>
+
+</main>
