@@ -1,0 +1,55 @@
+/* Page-specific styles only. Reusable styles belong in engine/css. */
+.schbox{background:var(--plot);min-width:0;padding:6px 4px}
+.schbox .sch{height:auto;aspect-ratio:var(--ar,1.25);max-height:420px;margin:0 auto}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid var(--line)}
+.duo>*{min-width:0}
+.duo>.side{border-left:1px solid var(--line);display:flex;flex-direction:column}
+.duo canvas.p2{flex:1;height:auto;min-height:300px}
+@media (max-width:760px){.duo{grid-template-columns:minmax(0,1fr)}.duo>.side{border-left:0;border-top:1px solid var(--line)}}
+.cursorbox .k{text-transform:none}
+.lc{text-transform:none}
+.heroseg{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.heroseg .seg{flex-wrap:wrap}
+.okc{color:var(--good)}
+.badc{color:var(--bad)}
+.panel-head .status.okc{color:var(--good)}
+.panel-head .status.badc{color:var(--bad)}
+#heroReads{grid-template-columns:repeat(3,minmax(0,1fr))}
+#limReads{grid-template-columns:repeat(3,minmax(0,1fr))}
+#e24Reads,#refReads,#ampReads,#ripReads{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:640px){#heroReads,#limReads,#e24Reads,#refReads,#ampReads,#ripReads{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* the standard-value snapper */
+.e24in{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.e24in label{font-size:.88rem;color:var(--muted)}
+.e24in input,.chkform input{font:inherit;font-family:var(--f-mono);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);width:9em}
+.e24in input:focus,.chkform input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.e24in .note{padding:0;border:0;margin:0}
+
+/* the pair search */
+.ampfind{padding:12px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.ampfind .tbl{width:100%;margin:0}
+.ampfind .tbl:empty{display:none}
+
+/* the value checker */
+.chkform{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:14px;align-items:end;border-bottom:1px solid var(--line)}
+.chkform label{display:flex;flex-direction:column;gap:5px;font-size:.88rem;color:var(--muted)}
+.chkform input{width:100%;box-sizing:border-box}
+.chkform .btn{margin:0;justify-self:start}
+.chkout{display:flex;flex-direction:column}
+.chkout:empty{display:none}
+.chkrow{display:grid;grid-template-columns:22px minmax(0,150px) minmax(0,1fr);gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:.92rem;align-items:baseline}
+.chkrow .mark{font-weight:700}
+.chkrow.ok .mark{color:var(--good)}
+.chkrow.no .mark{color:var(--bad)}
+.chkrow.no b{color:var(--bad)}
+
+/* check your answer before revealing (from wk10) */
+details.check form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:2px 0 0}
+details.check label{display:flex;flex-direction:column;gap:5px;font-size:.88rem;color:var(--muted)}
+details.check input{font:inherit;font-family:var(--f-mono);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);width:11em}
+details.check input:focus{outline:2px solid var(--accent);outline-offset:1px}
+details.check .btn{margin:0}
+.checkmsg{margin:10px 0 0;min-height:1.3em;font-size:.93rem}
+.checkmsg.ok{color:var(--good)}
+.checkmsg.no{color:var(--bad)}

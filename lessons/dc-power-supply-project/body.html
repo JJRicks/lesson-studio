@@ -1,0 +1,441 @@
+<nav class="toc" id="toc" aria-label="Lesson contents">
+  <ol>
+    <li><a class="grp" href="#bigpic">Start here</a>
+      <ol>
+        <li><a href="#bigpic">The big picture</a></li>
+        <li><a href="#asc">Your LTspice file</a></li>
+      </ol></li>
+    <li><a class="grp" href="#part1">1 · Current limit</a>
+      <ol>
+        <li><a href="#heat">The heat budget</a></li>
+        <li class="prob"><a href="#c1a">1a · I<sub>limit</sub></a></li>
+        <li><a href="#limit">How R5 and Q1 limit</a></li>
+        <li class="prob"><a href="#c1b">1b · R5 and I<sub>calc</sub></a></li>
+      </ol></li>
+    <li><a class="grp" href="#part2">2 · Reference</a>
+      <ol>
+        <li><a href="#ref">The LM385 and R<sub>bias2</sub></a></li>
+        <li class="prob"><a href="#c2">2 · R<sub>bias2</sub> and I<sub>Rbias2</sub></a></li>
+      </ol></li>
+    <li><a class="grp" href="#part3">3 · Output voltage</a>
+      <ol>
+        <li><a href="#amp">U1-A multiplies 2.5 V</a></li>
+        <li class="prob"><a href="#c3">3 · R1, Rf and I<sub>R1</sub></a></li>
+      </ol></li>
+    <li><a class="grp" href="#part4">4 · Filter capacitor</a>
+      <ol>
+        <li><a href="#rect">Rectifier and ripple</a></li>
+        <li class="prob"><a href="#c4a">4a · C<sub>f</sub></a></li>
+        <li class="prob"><a href="#c4b">4b · V<sub>R</sub> at 0.9 I<sub>calc</sub></a></li>
+      </ol></li>
+    <li><a class="grp" href="#part5">5 · For your report</a>
+      <ol>
+        <li><a href="#reg">U1-B and M1 regulate</a></li>
+        <li><a href="#led">The LED indicator</a></li>
+        <li><a href="#check">Check all your values</a></li>
+      </ol></li>
+    <li><a class="grp" href="#cheat">Cheat sheet</a>
+      <ol>
+        <li><a href="#cheat">Formulas</a></li>
+        <li><a href="#mistakes">Common mistakes</a></li>
+        <li><a href="#key">Table 1, filled in</a></li>
+      </ol></li>
+  </ol>
+</nav>
+
+<main id="main">
+
+<section class="hero load" id="top" data-title="Overview">
+  <div class="eyebrow">ECEN 350 · DC Output Power Supply Project · Calculations Summary</div>
+  <h1>A 6 V Supply That <span>Protects Itself</span></h1>
+  <p class="lede">You're building a power supply that takes a rough, bumpy input and turns it into a steady 6 V, and that refuses to cook itself when someone shorts the output. This page walks through every value you calculate for it: the current limit and R5, the reference bias resistor R<sub>bias2</sub>, the gain resistors R1 and Rf, and the filter capacitor C<sub>f</sub> with its ripple. Each one starts with what the part does and why its value matters, then works it out step by step with the answer hidden until you click.</p>
+  <div class="chips"><span class="chip">1 · R5 and I<sub>calc</sub></span><span class="chip">2 · R<sub>bias2</sub> and I<sub>Rbias2</sub></span><span class="chip">3 · R1, Rf and I<sub>R1</sub></span><span class="chip">4 · C<sub>f</sub> and ripple</span><span class="chip">LTspice file</span><span class="chip">value checker</span></div>
+  <div class="panel" id="hero">
+    <div class="panel-head"><span class="t">Regulate, then limit · live · 3.3 V practice build</span><span class="status" id="heroStatus"></span></div>
+    <div class="duo">
+      <div class="schbox" id="heroSch" style="--ar:1.3"></div>
+      <div class="side"><canvas id="heroCv" class="p2" aria-label="Output voltage against load current: flat at the set voltage, then falling once the current limit is reached. A dot marks the present load."></canvas></div>
+    </div>
+    <div class="ctlgrid">
+      <div class="sl"><label for="heroR"><span>load resistance</span> <b id="heroROut"></b></label><input type="range" id="heroR" min="0" max="1" step="0.001" value="0.62"></div>
+      <div class="sl"><label for="heroV"><span>input voltage</span> <b id="heroVOut"></b></label><input type="range" id="heroV" min="12" max="21" step="0.1" value="21"></div>
+    </div>
+    <div class="cursorbox" id="heroReads"></div>
+    <p class="note">Drag the load from open circuit down to a dead short. At first the output doesn't budge: U1-B and M1 hold it at the set voltage whatever the load draws. Then the current reaches the limit, R5's voltage reaches 0.66 V, Q1 switches on (red dots) and steals M1's gate drive. From there the current stays put and the voltage gives way instead. Watch M1's junction temperature as you go. This practice build is set for 3.3 V with a 5.6 Ω R5, so it doesn't show your answers.</p>
+  </div>
+</section>
+
+<section class="topic" id="bigpic" data-title="The big picture">
+  <span class="eyebrow">Start here · what the circuit does</span>
+  <h3>The big picture: five blocks, five values</h3>
+  <p>A <b>voltage regulator</b> takes an input that wanders (a rectified transformer output that ripples, or a DC supply anywhere from 12 to 21 V) and produces one fixed output that stays put whatever the load draws. That's what an ideal voltage source does. A practical one also needs a <b>current limit</b>, because a regulator that tries to hold 6 V across a short circuit would push unlimited current and destroy itself.</p>
+  <p>Your supply is built from five blocks, and each of your five calculated parts sets how one of them behaves:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>block</th><th>parts</th><th>what it does</th><th>you choose</th></tr></thead>
+    <tbody>
+      <tr><td>rectifier and filter</td><td>D1, D2, C<sub>f</sub></td><td>turns the transformer's AC into bumpy DC, Vfiltered</td><td>C<sub>f</sub>: how bumpy</td></tr>
+      <tr><td>power indicator</td><td>R<sub>bias1</sub>, D3, DZ1</td><td>lights the LED once the input is high enough</td><td>(given)</td></tr>
+      <tr><td>voltage reference</td><td>R<sub>bias2</sub>, LM385, U1-A, R1, Rf</td><td>makes a rock-steady Vref, equal to the output you want</td><td>R<sub>bias2</sub>, R1, Rf</td></tr>
+      <tr><td>regulator</td><td>U1-B, M1, R2, C2, C3, C<sub>out</sub>, R6</td><td>forces Vout to equal Vref, supplying the load's current from Vfiltered</td><td>(given)</td></tr>
+      <tr><td>current limit</td><td>R5, Q1, R3, R4</td><td>caps the current so M1 can't overheat</td><td>R5: where it caps</td></tr>
+    </tbody>
+  </table></div>
+  <p>The order of the calculations follows the order of the Calculations Summary: <b>1</b> the current limit and R5, <b>2</b> R<sub>bias2</sub>, <b>3</b> R1 and Rf, and <b>4</b> C<sub>f</sub> and its ripple. The first one comes first for a reason: M1's heat sets the current limit, and the current limit then sets the filter capacitor.</p>
+  <div class="analogy"><span class="eyebrow">Analogy · a cruise control with a governor</span><p>The reference is the speed you set. U1-B is the cruise control, working the throttle (M1's gate) to hold that speed on hills and flats. The current limit is a governor that cuts the throttle when the engine would overheat, even if it means slowing down.</p></div>
+  <p class="key">Vref sets the voltage, M1 supplies the current, R5 and Q1 cap it, and C<sub>f</sub> keeps the input smooth enough to work with.</p>
+</section>
+
+<section class="topic" id="asc" data-title="Your LTspice file">
+  <span class="eyebrow">Start here · the schematic</span>
+  <h3>Your LTspice file</h3>
+  <p><b>What it is.</b> <code>DC Output Power Supply 6V (blank values).asc</code>, in your Semester 7 folder, is Figure 4 of the project document drawn in LTspice. Every given part has its value. Your five calculated parts, <b>R5, R<sub>bias2</sub>, R1, Rf and C<sub>f</sub></b>, show <b>?</b> as their value. Double-click each one and type your answer as you work through this page.</p>
+  <p><b>Why it's set up this way.</b> Your report needs this schematic with your values on it (5 of the schematic's 11 points are those five values), plus your name. There's a <code>Your Name</code> text at the top for that. The project document says you can leave off the test points, op-amp pin numbers and D/G/S labels, so the file does too.</p>
+  <p>LTspice doesn't ship models for three of the parts, so the file uses close stand-ins. They're labeled on the schematic so you can relabel them for your report:</p>
+  <ul>
+    <li><b>LM358N</b> → <b>LT1013</b>, the dual op-amp that was designed as its pin-compatible upgrade. It works from a single supply with inputs down to ground, just like the LM358.</li>
+    <li><b>LM385-2.5</b> → <b>LT1004-2.5</b>, a 2.5 V reference diode with the same behavior.</li>
+    <li><b>AOTF296L</b> → a small VDMOS model fitted to the datasheet numbers from MOSFET HW 3 (V<sub>T</sub> = 2.9 V, 66 A at V<sub>GS</sub> = V<sub>DS</sub> = 5 V). It's a <code>.model</code> line on the schematic.</li>
+    <li>The red LED is LTspice's <b>QTLP690C</b>, and the 12 V Zener is the <b>BZX84C12L</b>.</li>
+  </ul>
+  <p>Below a dashed line there's a small <b>test bench</b>: two 60 Hz sources, 180° apart, standing in for the center-tapped transformer on In1 and In2, and a load resistor on Vout. Once your five values are in, run the <code>.tran</code> and plot Vfiltered and Vout to see the ripple and the regulation. Delete the test bench before you export the schematic for your report.</p>
+  <div class="warn"><b>Watch out.</b> With the <b>?</b> values still in place, LTspice will refuse to simulate. That's expected. Fill in all five first.</div>
+</section>
+
+<section class="part" id="part1" data-title="1 · Current limit">
+  <div class="part-head">
+    <div class="part-letter">1</div>
+    <div class="eyebrow">Calculations Summary · R5 and I<sub>calc</sub></div>
+    <h2>The current limit: how hard can M1 work?</h2>
+  </div>
+  <div class="big"><span class="eyebrow">The big idea</span><p>M1 turns the voltage it drops into heat. Its package can only shed so much heat, so the worst-case voltage across it sets the most current it can safely carry. R5 then tells Q1 when to step in.</p></div>
+
+  <div class="topic" id="heat" data-title="The heat budget">
+    <span class="eyebrow">Topic 1a · from first principles</span>
+    <h3>The heat budget sets the current limit</h3>
+    <p><b>What it is.</b> M1 is the valve between Vfiltered and Vout. Every milliamp the load draws flows through it, and it drops whatever voltage separates the two. That makes it a heater: \(P = V_{DS} I_D\). The heat has to leave through its TO-220F package, whose thermal resistance \(\theta_{JA}\) = 62.5 °C/W says how many degrees hotter the silicon runs than the air for each watt.</p>
+    <p><b>Why we care.</b> The silicon's limit is 175 °C. Inside a box that's already 50 °C, the package can shed only</p>
+    <div class="mbox">\[P_{max} = \frac{T_{J(max)} - T_A}{\theta_{JA}} = \frac{175 - 50}{62.5} = 2\text{ W}\]</div>
+    <p>To keep M1 under 2 W in the worst case, find the largest voltage it could ever have across it while regulating. The project document fixes the assumptions: 21 V at the input, 0.7 V across a 1N4007, 0.66 V across R5, and the output at Vref. M1 keeps the rest:</p>
+    <div class="mbox">\[V_{DS} = 21 - 0.7 - 0.66 - V_{out}, \qquad I_{limit} = \frac{2\text{ W}}{V_{DS}}\]</div>
+    <p>A higher output voltage leaves less for M1 to drop, so it can safely carry more current. That's why the project's Figure 5 curves upward.</p>
+    <div class="analogy"><span class="eyebrow">Analogy · a brake on a hill</span><p>M1 is a brake holding a car on a slope: the steeper the drop from Vfiltered to Vout, the more heat each unit of traffic makes. A brake that can shed 2 W can hold a lot of light traffic on a steep hill, or more traffic on a gentle one.</p></div>
+    <div class="panel" id="limPanel">
+      <div class="panel-head"><span class="t">Figure 5, live: current limit against output voltage</span></div>
+      <canvas id="limCv" class="p2" style="height:280px" aria-label="The current limit against output voltage from 2.5 to 9 volts, curving upward from about 117 to 188 milliamps. A dot marks the chosen output voltage."></canvas>
+      <div class="ctlgrid"><div class="sl"><label for="limV"><span>V<sub>out</sub> = Vref</span> <b id="limVOut"></b></label><input type="range" id="limV" min="2.5" max="9" step="0.01" value="4"></div></div>
+      <div class="cursorbox" id="limReads"></div>
+      <p class="note">This is the project document's Figure 5, drawn from the formula above. The budget bar shows where the worst-case 21 V goes. Slide V<sub>out</sub> up and M1's share shrinks, so the same 2 W allows more current.</p>
+    </div>
+    <p class="key">Worst-case heat budget: 2 W. Worst-case drop across M1: 19.64 V − V<sub>out</sub>. Their ratio is the current limit.</p>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="c1a" data-title="Step 1a">
+      <div class="prob-head"><span class="pnum">Step 1a</span><span class="eyebrow">the current limit for 6 V</span><span class="pts">feeds R5</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find \(I_{limit}\)</b> for a 6 V output, with \(\theta_{JA}\) = 62.5 °C/W, \(T_A\) = 50 °C, \(T_{J(max)}\) = 175 °C, 21 V in, 0.7 V across D1 and 0.66 V across R5.</p>
+        <ol class="steps">
+          <li><h5>Name the hot part</h5><p>M1 drops Vfiltered − Vout at the full load current.</p></li>
+          <li><h5>Find the heat budget</h5><p>\(P_{max}\) = (175 − 50)/62.5 = 2 W.</p></li>
+          <li><h5>Find M1's worst-case voltage</h5><p>\(V_{DS}\) = 21 − 0.7 − 0.66 − 6 = 13.64 V.</p></li>
+          <li><h5>Divide</h5><p>\(I_{limit} = P_{max}/V_{DS}\) = 2 W/13.64 V. Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">I<sub>limit</sub> = 146.6 mA<small>146.63 mA to more digits. Figure 5 reads about 147 mA at 6 V, so it checks. This is the target. The resistor you can actually buy decides the real limit, in Step 1b.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+
+  <div class="topic" id="limit" data-title="How R5 and Q1 limit">
+    <span class="eyebrow">Topic 1b · the V<sub>BE</sub> current limit</span>
+    <h3>How R5 and Q1 limit the current</h3>
+    <p><b>What it is.</b> R5 sits between M1's source and the output, so the whole load current flows through it. Q1's base connects to the top of R5 and its emitter to the bottom, so Q1's base-emitter voltage <i>is</i> R5's voltage, \(I R_5\). Below about 0.66 V, Q1 is off and does nothing. At 0.66 V it switches on, its collector pulls down on the node between R3 and R4, and that starves M1's gate. M1 can't open any further, so the current can't rise any further.</p>
+    <p><b>Why we care.</b> This is what saves M1 when someone shorts the output. U1-B would push M1's gate as high as it can to hold 6 V across a short, and M1 would carry amps. With the limit, the current stops at about 0.66 V/R5, and only the output voltage gives way. Choosing R5 chooses where that happens:</p>
+    <div class="mbox">\[R_5 = \frac{0.66\text{ V}}{I_{limit}} \qquad I_{calc} = \frac{0.66\text{ V}}{R_{5,\text{standard}}}\]</div>
+    <p><b>Standard values.</b> Resistors come in fixed values. The 5% series has 24 steps per decade: 10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91, times any power of ten. The project says to pick the <i>closest</i> one to your calculated R5, then recalculate the limit from it. That recalculated value is \(I_{calc}\), and it's the number you'll compare your measurements against in Table 3.</p>
+    <div class="panel" id="e24Panel">
+      <div class="panel-head"><span class="t">Snap to a standard 5% value</span></div>
+      <div class="e24in"><label for="e24X">calculated value</label><input type="text" id="e24X" value="1234" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="note">Ω, or use k and M: 2.7k, 1.5M</span></div>
+      <canvas id="e24Cv" class="p2" style="height:130px" aria-label="A ruler of the standard 5% values around the typed value, with an arrow at the typed value and the nearer standard value circled."></canvas>
+      <div class="cursorbox" id="e24Reads"></div>
+      <p class="note">Type any calculated resistance. The ruler shows the standard values on each side, how far away each one is, and which is nearer. Use it for R5, and again for R<sub>bias2</sub>, R1 and Rf.</p>
+    </div>
+    <div class="warn"><b>Watch out.</b> A DMM adds about 0.5 Ω of lead resistance, so a low-value resistor like R5 reads high. Check R5's color bands instead of trusting the meter.</div>
+    <p class="key">Q1 trips when \(I R_5\) = 0.66 V. Pick the nearest standard R5, then recompute \(I_{calc}\) from it.</p>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="c1b" data-title="Step 1b">
+      <div class="prob-head"><span class="pnum">Step 1b</span><span class="eyebrow">R5 and I<sub>calc</sub></span><span class="pts">Table 1</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find R5</b> as the nearest standard 5% value to \(0.66\text{ V}/I_{limit}\), then <b>find \(I_{calc}\)</b> from it. (Table 1: 3.6 Ω ≤ R5 ≤ 6.2 Ω.)</p>
+        <ol class="steps">
+          <li><h5>See what R5 does</h5><p>Its voltage \(I R_5\) is Q1's V<sub>BE</sub>.</p></li>
+          <li><h5>Size it to trip at the limit</h5><p>\(R_5 = 0.66\text{ V}/I_{limit}\), with \(I_{limit}\) from Step 1a.</p></li>
+          <li><h5>Snap to a standard value</h5><p>Compare the two neighbours and keep the nearer one.</p></li>
+          <li><h5>Recompute the limit</h5><p>\(I_{calc} = 0.66\text{ V}/R_5\). Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">R5 = 4.7 Ω · I<sub>calc</sub> = 140.4 mA<small>0.66/0.14663 = 4.501 Ω. The neighbours are 4.3 Ω (0.201 Ω away) and 4.7 Ω (0.199 Ω away), so 4.7 Ω is nearer, by a hair. That's also the safer pick: at its 140.4 mA, M1 would reach 169.7 °C in the worst case. With 4.3 Ω the limit would be 153.5 mA, and M1 would reach 180.8 °C, past its 175 °C rating.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="part" id="part2" data-title="2 · Reference">
+  <div class="part-head">
+    <div class="part-letter">2</div>
+    <div class="eyebrow">Calculations Summary · R<sub>bias2</sub> and I<sub>Rbias2</sub> for Vin = 21 V</div>
+    <h2>A steady 2.5 V from an unsteady input</h2>
+  </div>
+  <div class="big"><span class="eyebrow">The big idea</span><p>The LM385 holds 2.5 V across itself as long as it gets between 100 µA and 1 mA. R<sub>bias2</sub> has to deliver that whether the input is 12 V or 21 V, which pins it inside a window.</p></div>
+
+  <div class="topic" id="ref" data-title="The LM385 and Rbias2">
+    <span class="eyebrow">Topic 2 · a reference diode</span>
+    <h3>The LM385 and its bias resistor</h3>
+    <p><b>What it is.</b> The LM385-2.5 is a <b>voltage reference</b>: a two-terminal part, drawn like a Zener, that holds a very precise 2.5 V across itself when current flows into its top. Inside it's a small circuit of transistors, which is why it's far more accurate than a plain Zener. R<sub>bias2</sub> connects it to Vfiltered and sets its current:</p>
+    <div class="mbox">\[I_{Rbias2} = \frac{V_{filtered} - 2.5\text{ V}}{R_{bias2}}, \qquad V_{filtered} = V_{in} - 0.7\text{ V}\]</div>
+    <p><b>Why we care.</b> Every volt of your output is a multiple of this 2.5 V, so if the reference wanders, the output wanders. The LM385 only holds 2.5 V while its current stays between 100 µA and 1 mA. The input can be anywhere from 12 to 21 V, and the current changes with it. So R<sub>bias2</sub> has two jobs at once:</p>
+    <ul>
+      <li>At the <b>lowest</b> input (12 V, so 11.3 V filtered) it must still pass <b>at least 100 µA</b>. That sets the largest R<sub>bias2</sub>.</li>
+      <li>At the <b>highest</b> input (21 V, so 20.3 V filtered) it must pass <b>no more than 1 mA</b>. That sets the smallest R<sub>bias2</sub>.</li>
+    </ul>
+    <p>Any standard value between those two works. A value near the middle of the window (on a log scale) leaves equal room at both ends.</p>
+    <div class="analogy"><span class="eyebrow">Analogy · a faucet for a fussy plant</span><p>The LM385 is a plant that needs between a sip and a cup of water. The supply pressure (Vfiltered) varies through the day. R<sub>bias2</sub> is a fixed faucet opening that has to give at least a sip at the lowest pressure and no more than a cup at the highest.</p></div>
+    <div class="panel" id="refPanel">
+      <div class="panel-head"><span class="t">Bias current across the input range</span><span class="status" id="refStatus"></span></div>
+      <canvas id="refCv" class="p2" style="height:280px" aria-label="The LM385's current against input voltage from 12 to 21 volts for the chosen resistor, with the allowed band from 100 microamps to 1 milliamp shaded."></canvas>
+      <div class="ctlgrid"><div class="sl"><label for="refR"><span>R<sub>bias2</sub> (standard values)</span> <b id="refROut"></b></label><input type="range" id="refR" min="0" max="40" step="1" value="32"></div></div>
+      <div class="cursorbox" id="refReads"></div>
+      <p class="note">The line is the LM385's current as the input sweeps from 12 to 21 V. It has to stay inside the green band the whole way. Too big a resistor starves it at 12 V, and too small a one floods it at 21 V.</p>
+    </div>
+    <p class="key">\(R_{bias2,max}\) from 100 µA at 11.3 V. \(R_{bias2,min}\) from 1 mA at 20.3 V. Pick a standard value in between.</p>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="c2" data-title="Step 2">
+      <div class="prob-head"><span class="pnum">Step 2</span><span class="eyebrow">R<sub>bias2</sub> and I<sub>Rbias2</sub></span><span class="pts">Table 1</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Choose R<sub>bias2</sub></b> so the LM385's current stays between 100 µA and 1 mA for inputs from 12 to 21 V, then <b>find I<sub>Rbias2</sub></b> at Vin = 21 V. (Table 1: I<sub>Rbias2</sub> ≤ 1 mA.)</p>
+        <ol class="steps">
+          <li><h5>Write the current</h5><p>\(I = (V_{in} - 0.7 - 2.5)/R_{bias2}\).</p></li>
+          <li><h5>Largest resistor</h5><p>At 12 V: \(R_{bias2} \le (11.3 - 2.5)/100\,\mu\text{A}\) = 88 kΩ.</p></li>
+          <li><h5>Smallest resistor</h5><p>At 21 V: \(R_{bias2} \ge (20.3 - 2.5)/1\text{ mA}\) = 17.8 kΩ.</p></li>
+          <li><h5>Pick and check</h5><p>Choose a standard value inside 17.8–88 kΩ, ideally near \(\sqrt{17.8\text{k}\times 88\text{k}}\) ≈ 39.6 kΩ. Compute its current at 21 V.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal a good choice</summary><div class="ans">
+          <div class="final">R<sub>bias2</sub> = 39 kΩ · I<sub>Rbias2</sub> = 456.4 µA at 21 V<small>(20.3 − 2.5)/39 kΩ = 456.4 µA. At 12 V it still gives 225.6 µA. Both are about 2.2 times inside their limits. Any standard value from 18 kΩ to 82 kΩ is also correct, as long as you report the current for the one you choose. If your instructor's checker ignores the diode drop, it will show (21 − 2.5)/39 kΩ = 474.4 µA instead.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="part" id="part3" data-title="3 · Output voltage">
+  <div class="part-head">
+    <div class="part-letter">3</div>
+    <div class="eyebrow">Calculations Summary · R1, Rf and I<sub>R1</sub></div>
+    <h2>Turning 2.5 V into your 6 V</h2>
+  </div>
+  <div class="big"><span class="eyebrow">The big idea</span><p>U1-A is a non-inverting amplifier with a gain of \(1 + R_f/R_1\). Pick two standard resistors whose ratio makes 2.5 V into 6 V, while keeping their current between 10 µA and 1 mA.</p></div>
+
+  <div class="topic" id="amp" data-title="U1-A multiplies 2.5 V">
+    <span class="eyebrow">Topic 3 · the non-inverting amplifier</span>
+    <h3>U1-A multiplies the reference up</h3>
+    <p><b>What it is.</b> With negative feedback, an op-amp drives its output until its two inputs match. U1-A's + input sits at 2.5 V, so it pushes its − input to 2.5 V too. That puts 2.5 V across R1 and a current of \(2.5/R_1\) through it. The − input takes no current, so that same current comes down through Rf from the output, and the output must sit \(I R_f\) higher:</p>
+    <div class="mbox">\[V_{ref} = 2.5\text{ V}\left(1 + \frac{R_f}{R_1}\right), \qquad I_{R1} = \frac{2.5\text{ V}}{R_1}\]</div>
+    <p><b>Why we care.</b> Vref <i>is</i> your output voltage, because U1-B makes Vout copy it. The ratio sets the voltage. The size of R1 sets the divider's current: below 10 µA, tiny leakage currents into the op-amp start to matter, and above 1 mA the divider wastes power and loads the op-amp. So R1 must be between 2.5 kΩ and 250 kΩ.</p>
+    <p>With only standard values, an exact ratio rarely exists. The project allows ±10%, but you can usually get within 1% by trying every standard R1 and rounding \(R_f\) to the nearest standard value. The document notes this is the kind of search a computer does instantly, and so does the panel below.</p>
+    <div class="panel" id="ampPanel">
+      <div class="panel-head"><span class="t">Pick R1 and Rf</span><span class="status" id="ampStatus"></span></div>
+      <div class="ctlgrid">
+        <div class="sl"><label for="ampT"><span>target V<sub>out</sub></span> <b id="ampTOut"></b></label><input type="range" id="ampT" min="2.5" max="9" step="0.05" value="5"></div>
+        <div class="sl"><label for="ampR1"><span>R1</span> <b id="ampR1Out"></b></label><input type="range" id="ampR1" min="0" max="48" step="1" value="24"></div>
+        <div class="sl"><label for="ampRf"><span>Rf</span> <b id="ampRfOut"></b></label><input type="range" id="ampRf" min="0" max="72" step="1" value="48"></div>
+      </div>
+      <div class="cursorbox" id="ampReads"></div>
+      <div class="ampfind"><button type="button" class="btn ghost" id="ampFind">Search every standard pair for this target</button><div id="ampList" class="tbl"></div></div>
+      <p class="note">The sliders step through standard 5% values only. Set the target, then try pairs by hand, or let the search rank them. It lists the closest pairs with R1 inside 2.5–250 kΩ.</p>
+    </div>
+    <p class="key">Ratio sets the voltage: \(R_f/R_1 = V_{out}/2.5 - 1\). Size sets the current: 2.5 kΩ ≤ R1 ≤ 250 kΩ.</p>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="c3" data-title="Step 3">
+      <div class="prob-head"><span class="pnum">Step 3</span><span class="eyebrow">R1, Rf and I<sub>R1</sub></span><span class="pts">Table 1</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Choose standard 5% values for R1 and Rf</b> so \(2.5(1 + R_f/R_1)\) is as close to 6 V as possible, with 2.5 kΩ ≤ R1 ≤ 250 kΩ, and <b>find I<sub>R1</sub></b>.</p>
+        <ol class="steps">
+          <li><h5>Read the amplifier</h5><p>\(V_{ref} = 2.5(1 + R_f/R_1)\), and Vout copies Vref.</p></li>
+          <li><h5>Find the ratio</h5><p>\(R_f/R_1 = 6/2.5 - 1 = 1.4\).</p></li>
+          <li><h5>Respect the current window</h5><p>10 µA &lt; \(2.5/R_1\) &lt; 1 mA, so 2.5 kΩ ≤ R1 ≤ 250 kΩ.</p></li>
+          <li><h5>Search the standard pairs</h5><p>For each standard R1, round 1.4 × R1 to a standard Rf and compute the output. Keep the closest pair, then compute \(I_{R1} = 2.5/R_1\).</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the best pair</summary><div class="ans">
+          <div class="final">R1 = 13 kΩ · Rf = 18 kΩ · I<sub>R1</sub> = 192.3 µA<small>2.5(1 + 18/13) = 5.962 V, 0.64% low. Runner-up: 36 kΩ and 51 kΩ give 6.042 V (+0.69%, I<sub>R1</sub> = 69.4 µA). Either is well inside the ±10% the project allows. In Table 1, the Rf row asks for the resulting V<sub>out</sub>: 5.962 V.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="part" id="part4" data-title="4 · Filter capacitor">
+  <div class="part-head">
+    <div class="part-letter">4</div>
+    <div class="eyebrow">Calculations Summary · C<sub>f</sub> and V<sub>R</sub> for I<sub>Load</sub> = 0.9 I<sub>calc</sub></div>
+    <h2>Smoothing the rectified input</h2>
+  </div>
+  <div class="big"><span class="eyebrow">The big idea</span><p>Between the rectifier's peaks, C<sub>f</sub> alone feeds the circuit and its voltage sags. A bigger capacitor or a smaller current means less sag, and the regulator needs the bottom of that sag to stay high enough to work.</p></div>
+
+  <div class="topic" id="rect" data-title="Rectifier and ripple">
+    <span class="eyebrow">Topic 4 · full-wave rectification</span>
+    <h3>The rectifier, C<sub>f</sub> and ripple</h3>
+    <p><b>What it is.</b> The center-tapped transformer gives two AC voltages, In1 and In2, that are mirror images of each other. D1 passes In1's positive halves and D2 passes In2's, so Vfiltered gets a positive bump every half cycle: 120 times a second from 60 Hz mains. C<sub>f</sub> charges to each peak and then, until the next one, supplies the load by itself. It loses charge at the load current, so its voltage falls in a straight line:</p>
+    <div class="mbox">\[V_R = \frac{\Delta Q}{C_f} = \frac{I_{load}}{f_R\,C_f}, \qquad f_R = 120\text{ Hz}\]</div>
+    <p><b>Why we care.</b> The regulator can only make 6 V while Vfiltered stays comfortably above 6 V plus what M1, R5 and the op-amp need. Ripple eats into that margin at the bottom of every sag. It also sets a measurement in your report: Table 3 compares the ripple you predict with the ripple you measure on the scope at 90% of the current limit.</p>
+    <p>The project sizes C<sub>f</sub> for 1.5 V of ripple at the full limit \(I_{calc}\), then has you choose from the four capacitors in stock: 560, 680, 820 and 1000 µF. Larger is fine (less ripple), but no more than 1000 µF.</p>
+    <div class="analogy"><span class="eyebrow">Analogy · a water tower</span><p>The rectifier is a pump that tops up a water tower 120 times a second. Between top-ups the town drinks from the tower and the level drops. A wider tower (bigger C<sub>f</sub>) drops less for the same drinking, and a thirstier town (more current) drains it faster.</p></div>
+    <div class="panel" id="ripPanel">
+      <div class="panel-head"><span class="t">Ripple on Vfiltered · practice values</span><span class="status" id="ripStatus"></span></div>
+      <div class="heroseg"><div class="seg" id="ripSeg" role="group" aria-label="Filter capacitor">
+        <button type="button" data-k="560" aria-pressed="true">560 µF</button><button type="button" data-k="680" aria-pressed="false">680 µF</button><button type="button" data-k="820" aria-pressed="false">820 µF</button><button type="button" data-k="1000" aria-pressed="false">1000 µF</button>
+      </div></div>
+      <canvas id="ripCv" class="p2" style="height:280px" aria-label="Vfiltered over 30 milliseconds: the rectified sine charging the capacitor at each peak, then a straight sag until the next peak."></canvas>
+      <div class="ctlgrid"><div class="sl"><label for="ripI"><span>load current</span> <b id="ripIOut"></b></label><input type="range" id="ripI" min="0" max="250" step="1" value="100"></div></div>
+      <div class="cursorbox" id="ripReads"></div>
+      <p class="note">The grey curve is the rectified transformer voltage (an 18 V peak, minus 0.7 V for the diode). The blue curve is Vfiltered with C<sub>f</sub> holding it up between peaks. The sag between peaks is the ripple. Double the current and it doubles. Double C<sub>f</sub> and it halves.</p>
+    </div>
+    <p class="key">\(V_R = I/(120\,C_f)\). Size C<sub>f</sub> for 1.5 V at \(I_{calc}\), round up to a stocked value, then report \(V_R\) at 0.9 \(I_{calc}\).</p>
+  </div>
+
+  <div class="problems">
+    <article class="prob" id="c4a" data-title="Step 4a">
+      <div class="prob-head"><span class="pnum">Step 4a</span><span class="eyebrow">the filter capacitor</span><span class="pts">Table 1</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find C<sub>f</sub></b> for 1.5 V pk-pk ripple at \(I_{calc}\) with \(f_R\) = 120 Hz, and choose from the stocked 560, 680, 820 and 1000 µF.</p>
+        <ol class="steps">
+          <li><h5>See where ripple comes from</h5><p>Between peaks, C<sub>f</sub> alone feeds the load.</p></li>
+          <li><h5>Write the ripple</h5><p>\(V_R = I_{load}/(f_R C_f)\), with \(f_R\) = 2 × 60 Hz = 120 Hz.</p></li>
+          <li><h5>Solve for C<sub>f</sub></h5><p>\(C_f = I_{calc}/(120 \times 1.5\text{ V})\), with \(I_{calc}\) from Step 1b. Compute it, then round <i>up</i> to a stocked value.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">C<sub>f</sub> = 820 µF<small>0.14043 A/(120 × 1.5 V) = 780.1 µF, so the next stocked value up is 820 µF. Rounding down to 680 µF would give 1.72 V of ripple at \(I_{calc}\), more than the 1.5 V design target.</small></div>
+        </div></details>
+      </div>
+    </article>
+
+    <article class="prob" id="c4b" data-title="Step 4b">
+      <div class="prob-head"><span class="pnum">Step 4b</span><span class="eyebrow">ripple at 90% of the limit</span><span class="pts">Tables 1 and 3</span></div>
+      <div class="prob-body">
+        <p class="ask"><b>Find the input ripple \(V_R\)</b> with your chosen C<sub>f</sub> at \(I_{load} = 0.9\,I_{calc}\). (Table 1: under 2.0 V pk-pk.)</p>
+        <ol class="steps">
+          <li><h5>Set the load</h5><p>\(I_{load} = 0.9\,I_{calc}\), the current you'll test at.</p></li>
+          <li><h5>Use the ripple equation</h5><p>\(V_R = 0.9\,I_{calc}/(120\,C_f)\), with C<sub>f</sub> from Step 4a. Compute it.</p></li>
+        </ol>
+        <details class="reveal"><summary>Reveal the answer</summary><div class="ans">
+          <div class="final">V<sub>R</sub> = 1.284 V pk-pk<small>0.9 × 140.4 mA = 126.4 mA, and 0.12638 A/(120 × 820 µF) = 1.284 V. That's under the 2.0 V limit. If you chose 1000 µF instead, it would be 1.053 V. Copy this value into Table 3 too, next to your scope measurement of ΔVfiltered.</small></div>
+        </div></details>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="part" id="part5" data-title="5 · For your report">
+  <div class="part-head">
+    <div class="part-letter">5</div>
+    <div class="eyebrow">Theory of Operation · no calculations</div>
+    <h2>The blocks you don't size, but do explain</h2>
+  </div>
+  <div class="big"><span class="eyebrow">The big idea</span><p>Your report's Theory of Operation asks how each block works, in your own words. These two topics cover the blocks the calculations skip, so you can explain them with confidence.</p></div>
+
+  <div class="topic" id="reg" data-title="U1-B and M1 regulate">
+    <span class="eyebrow">Topic 5a · the regulator</span>
+    <h3>How U1-B and M1 hold the output</h3>
+    <p><b>What it is.</b> U1-B compares Vref (its + input) with Vout (its − input, through R2). If Vout dips, the difference grows and U1-B raises M1's gate through R3 and R4. M1 is a source follower, so a higher gate pulls its source, and the output, back up. If Vout rises, U1-B lowers the gate. Negative feedback settles where Vout equals Vref.</p>
+    <p><b>Why we care.</b> That loop is why the output barely moves when the load changes or the input ripples. The project's sample board turned 866 mV of input ripple into 503 µV at the output, a ripple rejection of 64.7 dB: a factor of 1722. M1's gate draws no current, so the op-amp only supplies a voltage, and M1 supplies all the load's current from Vfiltered.</p>
+    <p>The supporting parts: C2 slows U1-B's response just enough to keep the loop from oscillating (frequency compensation, with no effect at DC). R4 protects M1's static-sensitive gate. C3 and C<sub>out</sub> steady the output against fast load changes. R6 (1 MΩ) gives M1's small leakage current somewhere to go, so the output doesn't creep above 6 V with nothing attached.</p>
+  </div>
+
+  <div class="topic" id="led" data-title="The LED indicator">
+    <span class="eyebrow">Topic 5b · the power-on indicator</span>
+    <h3>The LED indicator: on only when there's enough input</h3>
+    <p><b>What it is.</b> R<sub>bias1</sub> (220 Ω), the red LED D3 and the 12 V Zener DZ1 sit in series from Vfiltered to ground. The Zener blocks all current until about 12 V sits across it, and the LED needs its own forward voltage on top. So no current flows, and the LED stays dark, until Vfiltered climbs past roughly 12 V + the LED's drop. Above that, R<sub>bias1</sub> sets how bright it glows.</p>
+    <p><b>Why we care.</b> It's not just a power light. It lights only when the input is high enough for the regulator to work, so a dark LED warns you that the input is too low. That's what the initial power-up test checks: the LED should first glow with 13 to 14.5 V at the input. If it lights at a few volts, DZ1 is probably in backwards.</p>
+  </div>
+
+  <div class="topic" id="check" data-title="Check all your values">
+    <span class="eyebrow">Before you solder · like calcCheck_Student.m</span>
+    <h3>Check all your values</h3>
+    <p><b>What it is.</b> The project gives you a MATLAB script, <code>calcCheck_Student.m</code>, that checks your chosen values before you solder. This panel runs the same kinds of checks right here: standard values, the Table 1 ranges, the bias currents, the output voltage, and the ripple. Run the real script too. It's the one your instructor trusts.</p>
+    <div class="panel" id="chkPanel">
+      <div class="panel-head"><span class="t">Value checker</span><span class="status" id="chkStatus"></span></div>
+      <form class="chkform" id="chkForm" autocomplete="off">
+        <label><span>V<sub>out</sub> (V)</span><input type="text" id="chkVout" value="6" inputmode="decimal" spellcheck="false"></label>
+        <label><span>R5 (Ω)</span><input type="text" id="chkR5" inputmode="decimal" spellcheck="false" placeholder="e.g. 5.1"></label>
+        <label><span>R<sub>bias2</sub> (Ω)</span><input type="text" id="chkRb" inputmode="decimal" spellcheck="false" placeholder="e.g. 27k"></label>
+        <label><span>R1 (Ω)</span><input type="text" id="chkR1" inputmode="decimal" spellcheck="false" placeholder="e.g. 10k"></label>
+        <label><span>Rf (Ω)</span><input type="text" id="chkRf" inputmode="decimal" spellcheck="false" placeholder="e.g. 15k"></label>
+        <label><span>C<sub>f</sub> (µF)</span><input type="text" id="chkCf" inputmode="decimal" spellcheck="false" placeholder="e.g. 680"></label>
+        <button type="submit" class="btn">Check my values</button>
+      </form>
+      <div id="chkOut" class="chkout"></div>
+      <p class="note">Values accept k and M (27k, 1M). Nothing leaves this page.</p>
+    </div>
+  </div>
+</section>
+
+<section class="part" id="cheat" data-title="Cheat sheet">
+  <div class="part-head">
+    <div class="part-letter">Σ</div>
+    <div class="eyebrow">Everything on one screen</div>
+    <h2>Cheat sheet</h2>
+  </div>
+  <div class="cheat">
+    <div class="card"><span class="eyebrow">Heat budget</span><div class="eqs">\(P_{max} = (175 - 50)/62.5 = 2\text{ W}\)</div></div>
+    <div class="card"><span class="eyebrow">Current limit</span><div class="eqs">\(V_{DS} = 21 - 0.7 - 0.66 - V_{out}\)</div><div class="eqs">\(I_{limit} = 2\text{ W}/V_{DS}\)</div></div>
+    <div class="card"><span class="eyebrow">R5 and I<sub>calc</sub></span><div class="eqs">\(R_5 = 0.66/I_{limit}\) → nearest 5%</div><div class="eqs">\(I_{calc} = 0.66/R_5\)</div></div>
+    <div class="card"><span class="eyebrow">R<sub>bias2</sub> window</span><div class="eqs">\((20.3 - 2.5)/1\text{ mA} \le R \le (11.3 - 2.5)/100\,\mu\text{A}\)</div></div>
+    <div class="card"><span class="eyebrow">I<sub>Rbias2</sub> at 21 V</span><div class="eqs">\((20.3 - 2.5)/R_{bias2}\)</div></div>
+    <div class="card"><span class="eyebrow">Output voltage</span><div class="eqs">\(V_{out} = 2.5(1 + R_f/R_1)\)</div><div class="eqs">\(I_{R1} = 2.5/R_1\), 2.5 kΩ ≤ R1 ≤ 250 kΩ</div></div>
+    <div class="card"><span class="eyebrow">Filter capacitor</span><div class="eqs">\(C_f = I_{calc}/(120 \times 1.5)\)</div><p>Round up to 560, 680, 820 or 1000 µF.</p></div>
+    <div class="card"><span class="eyebrow">Ripple</span><div class="eqs">\(V_R = 0.9\,I_{calc}/(120\,C_f)\)</div></div>
+    <div class="card"><span class="eyebrow">Standard 5% values</span><p>10 11 12 13 15 16 18 20 22 24 27 30 33 36 39 43 47 51 56 62 68 75 82 91</p></div>
+  </div>
+  <div class="topic" id="mistakes" data-title="Common mistakes" style="padding-top:8px">
+    <h3>Common mistakes</h3>
+    <ul>
+      <li>Using 25 °C for the room. The project assumes a 50 °C enclosure, which cuts the heat budget from 2.4 W to 2 W.</li>
+      <li>Forgetting the 0.7 V diode drop or the 0.66 V across R5 in M1's worst-case voltage.</li>
+      <li>Using I<sub>limit</sub> instead of I<sub>calc</sub> for C<sub>f</sub> and the ripple. Once R5 is chosen, I<sub>calc</sub> is the real limit.</li>
+      <li>Rounding C<sub>f</sub> down. Rounding down gives more ripple than the 1.5 V design target.</li>
+      <li>Using 60 Hz for the ripple. Full-wave rectification makes 120 Hz.</li>
+      <li>Sizing R<sub>bias2</sub> from one input voltage only. It has to work at both 12 V and 21 V.</li>
+      <li>Picking R1 and Rf with the right ratio but R1 outside 2.5–250 kΩ.</li>
+      <li>Trusting a DMM reading of R5. Read the color bands.</li>
+    </ul>
+  </div>
+  <div class="topic" id="key" data-title="Table 1, filled in">
+    <h3>Table 1, filled in</h3>
+    <details class="reveal"><summary>Reveal the full 6 V design</summary>
+      <div class="ans"><div class="tbl"><table>
+        <thead><tr><th>Table 1 row</th><th>value</th><th>how</th></tr></thead>
+        <tbody>
+          <tr><td>V<sub>out</sub></td><td>6 V (5.962 V with standard parts)</td><td>your choice, 2.5–9 V</td></tr>
+          <tr><td>R5</td><td>4.7 Ω</td><td>0.66/146.6 mA = 4.501 Ω, nearest 5%</td></tr>
+          <tr><td>I<sub>calc</sub></td><td>140.4 mA</td><td>0.66 V/4.7 Ω</td></tr>
+          <tr><td>R<sub>bias2</sub></td><td>39 kΩ</td><td>window 17.8–88 kΩ</td></tr>
+          <tr><td>I<sub>Rbias2</sub> at 21 V</td><td>456.4 µA</td><td>(20.3 − 2.5)/39 kΩ</td></tr>
+          <tr><td>R1</td><td>13 kΩ</td><td>best standard pair</td></tr>
+          <tr><td>Rf</td><td>18 kΩ</td><td>V<sub>out</sub> = 2.5(1 + 18/13) = 5.962 V</td></tr>
+          <tr><td>I<sub>R1</sub></td><td>192.3 µA</td><td>2.5 V/13 kΩ</td></tr>
+          <tr><td>C<sub>f</sub></td><td>820 µF</td><td>780.1 µF, rounded up</td></tr>
+          <tr><td>V<sub>R</sub> at 0.9 I<sub>calc</sub></td><td>1.284 V pk-pk</td><td>126.4 mA/(120 × 820 µF)</td></tr>
+        </tbody>
+      </table></div>
+      <p><b>Bonus, for Table 2:</b> loads near 30%, 60%, 90% and 100% of I<sub>calc</sub> at 6 V are about 142 Ω, 71 Ω, 47.5 Ω and 42.7 Ω. Combinations of the lab's 100, 33 and 22 Ω power resistors that land within 15%: 100 + 33 = 133 Ω, 33 + 33 = 66 Ω, 100 ∥ 100 = 50 Ω, and 22 + 22 = 44 Ω. At the 90% point the load dissipates about 0.76 W, so it needs power resistors.</p></div></details>
+  </div>
+  <footer><p>Problem data, assumptions and Figure 5 come from <i>DC Output Power Supply Project</i> and its <i>Calculations Summary</i>. A script recomputed every value, checked each against Table 1's ranges, reproduced Figure 5 at 2.5 V and 9 V, and searched every standard 5% pair for R1 and Rf. R<sub>bias2</sub> and I<sub>Rbias2</sub> use Vfiltered = Vin − 0.7 V, following the document's diode-drop assumption. The demos use a 3.3 V practice build and other example values so they don't show your answers.</p></footer>
+</section>
+</main>
